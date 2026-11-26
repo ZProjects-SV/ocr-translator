@@ -30,6 +30,7 @@ from config import (
     CAPTURE_SECONDARY_2,
     SELECTION_COLOR,      
     RESULT_FONT_FAMILY,   
+    RESULT_SCALE,
     SELECTION_BORDER_WIDTH,  
     OCR_RESTART_ENABLED,
     OCR_RESTART_CHAR_THRESHOLD,   
@@ -183,4 +184,14 @@ def get_selection_border_width() -> int:
 
 def set_selection_border_width(width: int) -> None:
     _settings().setValue("appearance/border_width", int(width))
+
+def get_result_scale() -> float:
+    try:
+        val = float(_settings().value("appearance/result_scale", RESULT_SCALE))
+        return max(1.0, min(3.0, val))
+    except Exception:
+        return RESULT_SCALE
+
+def set_result_scale(scale: float) -> None:
+    _settings().setValue("appearance/result_scale", round(max(1.0, min(3.0, float(scale))), 2))
 # (Dependencias/Interacciones: Llamado por 'selection_window.py' para dibujar el área y por 'loading_window.py' para renderizar el texto traducido.)

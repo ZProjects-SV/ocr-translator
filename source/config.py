@@ -72,6 +72,7 @@ CAPTURE_SECONDARY_1 = ""
 CAPTURE_SECONDARY_2 = ""
 
 RESULT_FONT_FAMILY     = "Segoe UI"  # fuente del texto traducido
+RESULT_SCALE           = 1.5         # escala máxima del resultado final (1.0 a 3.0)
 SELECTION_OVERLAY_COLOR = (0, 0, 0, 120)
 SELECTION_COLOR  = "#00aaff"
 SELECTION_BORDER_WIDTH  = 2

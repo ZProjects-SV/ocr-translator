@@ -1,0 +1,123 @@
+================================================================================
+ESTRUCTURA DE LA VENTANA DE PREFERENCIAS (source/ui/prefs/)
+================================================================================
+
+1. RESUMEN DE ARCHIVOS
+--------------------------------------------------------------------------------
+source/ui/prefs/
+├── ESTRUCTURA.txt          -> Este archivo de referencia.
+├── window.py               -> Ventana principal (PreferencesWindow).
+│                              Contiene la barra lateral (sidebar), el contenedor
+│                              de páginas (QStackedWidget) y los botones
+│                              Guardar, Cancelar y Reset.
+├── styles.py               -> Todas las constantes de estilos CSS/QSS (STYLE_*).
+├── widgets.py              -> Widgets y helpers compartidos entre páginas:
+│                              StepSpinBox, lbl(), lbl_small(), make_form(),
+│                              make_lang_combo(), set_combo_data().
+├── hotkey_dialog.py        -> Diálogo modal (HotkeyDialog) para capturar atajos
+│                              de teclado (Ctrl/Shift/Alt + tecla base).
+├── color_dialog.py         -> Diálogo modal (pick_selection_color) para elegir
+│                              color sólido o modo arcoíris ("rainbow") y estilos
+│                              de botones de color.
+└── pages/
+    ├── base_page.py        -> Clase base (BasePage) que define el contrato común.
+    ├── translation_page.py -> Página "Translation": idiomas origen/destino y
+    │                          reinicio automático del motor OCR.
+    ├── capture_page.py     -> Página "Capture": atajo principal y 2 secundarios.
+    └── appearance_page.py  -> Página "Appearance": color de selección, grosor
+                               de borde, fuente del resultado y vista previa.
+
+
+2. CÓMO SE CONECTA CON EL RESTO DEL PROGRAMA
+--------------------------------------------------------------------------------
+- source/main.py (línea ~76):
+  Importa `from ui.prefs.window import PreferencesWindow`.
+  Cuando el usuario abre Preferencias desde la bandeja del sistema, `main.py`
+  instancia `PreferencesWindow`.
+
+- source/preferences.py:
+  Cada página lee y guarda sus propios valores usando los getters y setters de
+  `preferences.py` (por ejemplo `get_translation_source`, `set_translation_source`).
+
+- source/config.py:
+  Provee los valores por defecto (para Reset y comparación de cambios) y listas
+  de opciones (como `TRANSLATION_LANG_CHOICES` y `TRANSLATION_LANG_DISPLAY`).
+
+
+3. CONTRATO DE LAS PÁGINAS (pages/base_page.py)
+--------------------------------------------------------------------------------
+`window.py` NO conoce los widgets internos de ninguna página. Solo interactúa
+con ellas a través de los métodos y señales definidos en `BasePage`:
+
+- señal `changed`      : Se emite cuando el usuario modifica cualquier campo.
+                         `window.py` la conecta a `_update_reset_btn()`.
+- `load()`             : Lee los valores guardados desde `preferences.py` y los
+                         muestra en los controles de la página.
+- `save()`             : Guarda los valores actuales de la página en
+                         `preferences.py`.
+- `reset()`            : Restaura los controles a los valores por defecto de
+                         `config.py` (sin guardar en disco todavía).
+- `is_modified() -> bool`: Devuelve True si algún valor difiere del valor por
+                         defecto en `config.py`. Se usa para habilitar/deshabilitar
+                         el botón "Reset".
+- `stop_runtime()`     : Detiene recursos en ejecución al cerrar la ventana
+                         (por ejemplo, el QTimer del modo arcoíris en
+                         `appearance_page.py`).
+
+
+4. DEPENDENCIAS POR ARCHIVO
+--------------------------------------------------------------------------------
+- window.py
+  Depende de: config.py (APP_NAME), styles.py, pages/translation_page.py,
+  pages/capture_page.py, pages/appearance_page.py.
+
+- styles.py
+  Sin dependencias internas. Solo strings de estilos Qt.
+
+- widgets.py
+  Depende de: config.py (TRANSLATION_LANG_CHOICES, TRANSLATION_LANG_DISPLAY),
+  styles.py.
+
+- hotkey_dialog.py
+  Depende de: styles.py.
+
+- color_dialog.py
+  Depende de: styles.py.
+
+- pages/base_page.py
+  Depende de: styles.py.
+
+- pages/translation_page.py
+  Depende de: preferences.py, config.py, widgets.py, pages/base_page.py.
+
+- pages/capture_page.py
+  Depende de: preferences.py, config.py, styles.py, widgets.py,
+  hotkey_dialog.py, pages/base_page.py.
+
+- pages/appearance_page.py
+  Depende de: preferences.py, config.py, styles.py, widgets.py,
+  color_dialog.py, pages/base_page.py.
+
+
+5. GUÍA RÁPIDA: DÓNDE TOCAR SEGÚN LO QUE QUIERAS HACER
+--------------------------------------------------------------------------------
+- Cambiar colores, bordes o fuentes de la UI de preferencias:
+  -> Editar `styles.py` (o el QSS específico dentro del widget/página).
+
+- Modificar o agregar opciones en "Translation":
+  -> Editar `pages/translation_page.py` (y su getter/setter en `preferences.py`
+     y constante por defecto en `config.py` si es una opción nueva).
+
+- Modificar o agregar atajos en "Capture":
+  -> Editar `pages/capture_page.py` (o `hotkey_dialog.py` si quieres cambiar
+     cómo se capturan las teclas).
+
+- Modificar apariencia, vista previa o selector de color/arcoíris:
+  -> Editar `pages/appearance_page.py` (o `color_dialog.py` para el diálogo).
+
+- Agregar una sección/pestaña completamente nueva:
+  1. Crear `pages/mi_nueva_page.py` heredando de `BasePage`.
+  2. Implementar `load()`, `save()`, `reset()`, `is_modified()` (y `stop_runtime()`
+     si usa timers/hilos).
+  3. Importarla en `window.py` y agregarla a `self._pages` y `titles` dentro
+     de `_build_ui()`.

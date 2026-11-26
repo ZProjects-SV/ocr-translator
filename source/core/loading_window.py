@@ -27,7 +27,7 @@ import numpy as np
 import gc
 
 
-from preferences import get_result_font_family
+from preferences import get_result_font_family, get_result_scale
 _GRAY_TOL = 14 # si max-min de RGB < esto, el color se fuerza a gris puro
 DEBUG_COLOR = False  # True para depurar la detección de color de texto (genera imágenes y logs)
 
@@ -200,7 +200,7 @@ class UnifiedResultWindow:
         else:
             limit_w = 1152.0
             limit_h = 540.0
-        scale = min(1.5, limit_w / img_w, limit_h / img_h)
+        scale = min(get_result_scale(), limit_w / img_w, limit_h / img_h)
         return max(1, int(img_w * scale)), max(1, int(img_h * scale))
 
     # ==========================================================

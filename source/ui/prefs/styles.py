@@ -1,4 +1,4 @@
-﻿# OCR Translator
+# OCR Translator
 # Copyright (C) 2026 ZProjects
 #
 # This file is part of OCR Translator.
@@ -176,5 +176,29 @@ STYLE_HOTKEY_CLEAR = """
         background-color: #5a2020;
         color: #ff6666;
         border-color: #883333;
+    }
+"""
+
+STYLE_SCALE_SLIDER = """
+    QSlider::groove:horizontal {
+        height: 6px;
+        background: #3a3a3a;
+        border: 1px solid #555555;
+        border-radius: 3px;
+    }
+    QSlider::sub-page:horizontal {
+        background: #0078d4;
+        border-radius: 3px;
+    }
+    QSlider::handle:horizontal {
+        background: #ffffff;
+        border: 1px solid #0078d4;
+        width: 14px;
+        height: 14px;
+        margin: -5px 0;
+        border-radius: 7px;
+    }
+    QSlider::handle:horizontal:hover {
+        background: #cce6ff;
     }
 """

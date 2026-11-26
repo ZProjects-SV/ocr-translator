@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
-    QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QFontComboBox, QFrame,
+    QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QFontComboBox, QFrame, QSlider,
 )
 from PySide6.QtCore import Qt, QTimer, QCoreApplication
 from PySide6.QtGui import QColor, QFont
@@ -12,9 +12,10 @@ from preferences import (
     get_selection_color, set_selection_color,
     get_result_font_family, set_result_font_family,
     get_selection_border_width, set_selection_border_width,
+    get_result_scale, set_result_scale,
 )
-from config import SELECTION_BORDER_WIDTH, SELECTION_COLOR, RESULT_FONT_FAMILY
-from ..styles import STYLE_BTN_COLOR, STYLE_FONTCOMBO
+from config import SELECTION_BORDER_WIDTH, SELECTION_COLOR, RESULT_FONT_FAMILY, RESULT_SCALE
+from ..styles import STYLE_BTN_COLOR, STYLE_FONTCOMBO, STYLE_SCALE_SLIDER
 from ..widgets import StepSpinBox, lbl, lbl_small, make_form
 from ..color_dialog import pick_selection_color, rainbow_swatch_style, solid_swatch_style
 from .base_page import BasePage
@@ -78,12 +79,15 @@ class AppearancePage(BasePage):
         self.layout_.addLayout(form)
         self.layout_.addSpacing(12)
         self.layout_.addWidget(self._build_preview())
+        self.layout_.addSpacing(10)
+        self.layout_.addLayout(self._build_scale_row())
         self.layout_.addStretch(1)
 
         self.font_combo.currentFontChanged.connect(self._update_preview)
         self.font_combo.currentFontChanged.connect(self._emit_changed)
         self.spin_border_width.valueChanged.connect(self._update_preview)
         self.spin_border_width.valueChanged.connect(self._emit_changed)
+        self._slider_scale.valueChanged.connect(self._on_scale_changed)
 
     # ------------------------------------------------------
     # Preview
@@ -123,6 +127,30 @@ class AppearancePage(BasePage):
 
         self._update_preview()
         return container
+
+    def _build_scale_row(self) -> QHBoxLayout:
+        self._slider_scale = QSlider(Qt.Horizontal)
+        self._slider_scale.setRange(10, 30)
+        self._slider_scale.setSingleStep(1)
+        self._slider_scale.setPageStep(5)
+        self._slider_scale.setFixedWidth(200)
+        self._slider_scale.setCursor(Qt.PointingHandCursor)
+        self._slider_scale.setStyleSheet(STYLE_SCALE_SLIDER)
+
+        self._lbl_scale_val = lbl(f"{RESULT_SCALE:.1f}x")
+        self._lbl_scale_val.setFixedWidth(36)
+
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(lbl(_T('Preferences', 'Result scale:')))
+        row.addWidget(self._slider_scale)
+        row.addWidget(self._lbl_scale_val)
+        row.addStretch(1)
+        return row
+
+    def _on_scale_changed(self, raw: int) -> None:
+        self._lbl_scale_val.setText(f"{raw / 10:.1f}x")
+        self._emit_changed()
 
     def _update_preview(self, *_) -> None:
         family = self.font_combo.currentFont().family()
@@ -189,6 +217,8 @@ class AppearancePage(BasePage):
 
         self.spin_border_width.setValue(get_selection_border_width())
 
+        self._set_scale_slider(get_result_scale())
+
         if self._selection_color == "rainbow":
             self._rainbow_active = True
             self._update_color_btn("rainbow")
@@ -200,10 +230,18 @@ class AppearancePage(BasePage):
 
         self._update_preview()
 
+    def _set_scale_slider(self, scale: float) -> None:
+        raw = int(round(max(1.0, min(3.0, scale)) * 10))
+        self._slider_scale.blockSignals(True)
+        self._slider_scale.setValue(raw)
+        self._slider_scale.blockSignals(False)
+        self._lbl_scale_val.setText(f"{raw / 10:.1f}x")
+
     def save(self) -> None:
         set_selection_color(self._selection_color)
         set_result_font_family(self.font_combo.currentFont().family())
         set_selection_border_width(self.spin_border_width.value())
+        set_result_scale(self._slider_scale.value() / 10.0)
 
     def reset(self) -> None:
         self._rainbow_timer.stop()
@@ -217,6 +255,7 @@ class AppearancePage(BasePage):
         self.font_combo.blockSignals(False)
 
         self.spin_border_width.setValue(SELECTION_BORDER_WIDTH)
+        self._set_scale_slider(RESULT_SCALE)
         self._update_preview()
 
     def is_modified(self) -> bool:
@@ -224,6 +263,7 @@ class AppearancePage(BasePage):
             self._selection_color.lower() != SELECTION_COLOR.lower(),
             self.font_combo.currentFont().family() != RESULT_FONT_FAMILY,
             self.spin_border_width.value() != SELECTION_BORDER_WIDTH,
+            abs((self._slider_scale.value() / 10.0) - RESULT_SCALE) > 1e-6,
         ))
 
     def stop_runtime(self) -> None:
