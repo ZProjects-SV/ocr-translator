@@ -1,4 +1,4 @@
-# OCR Translator
+﻿# OCR Translator
 # Copyright (C) 2026 ZProjects
 #
 # This file is part of OCR Translator.
@@ -73,7 +73,7 @@ from core.translator import Translator
 from core.screen_capture import ScreenCapture
 from core.loading_window import UnifiedResultWindow
 from ui.selection_window import capture_selection
-from ui.preferences_window import PreferencesWindow
+from ui.prefs.window import PreferencesWindow
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path

@@ -1,0 +1,102 @@
+# OCR Translator - Copyright (C) 2026 ZProjects - AGPL-3.0-or-later
+"""Página 'Translation': idiomas y reinicio del motor OCR."""
+from __future__ import annotations
+
+from PySide6.QtWidgets import QCheckBox
+from PySide6.QtCore import QCoreApplication
+
+from preferences import (
+    get_translation_source, set_translation_source,
+    get_translation_target, set_translation_target,
+    get_ocr_restart_enabled, set_ocr_restart_enabled,
+    get_ocr_restart_char_threshold, set_ocr_restart_char_threshold,
+)
+from config import (
+    TRANSLATION_SOURCE, TRANSLATION_TARGET,
+    OCR_RESTART_ENABLED, OCR_RESTART_CHAR_THRESHOLD,
+)
+from ..widgets import StepSpinBox, lbl, lbl_small, make_form, make_lang_combo, set_combo_data
+from .base_page import BasePage
+
+_T = QCoreApplication.translate
+
+
+class TranslationPage(BasePage):
+    def __init__(self, parent=None) -> None:
+        super().__init__(
+            _T('Preferences', 'Translation'),
+            _T('Preferences', 'Configure the languages and behavior of the translator.'),
+            parent,
+        )
+        form = make_form()
+
+        self._combo_source = make_lang_combo()
+        self._combo_target = make_lang_combo()
+
+        form.addRow(lbl(_T('Preferences', 'Source language')), self._combo_source)
+        form.addRow(lbl(_T('Preferences', 'Target language')), self._combo_target)
+
+        self._chk_restart = QCheckBox(_T('Preferences', 'Restart OCR engine after large extraction'))
+        self._chk_restart.setStyleSheet("""
+            QCheckBox { color: #ffffff; spacing: 8px; }
+            QCheckBox::indicator {
+                width: 16px; height: 16px;
+                border: 1px solid #555555; border-radius: 3px;
+                background-color: #3a3a3a;
+            }
+            QCheckBox::indicator:checked {
+                background-color: #0078d4; border-color: #0078d4;
+            }
+            QCheckBox::indicator:hover { border-color: #0078d4; }
+            QCheckBox:disabled { color: #666666; }
+            QCheckBox::indicator:disabled { border-color: #333333; background-color: #2a2a2a; }
+        """)
+
+        self._spin_restart_threshold = StepSpinBox(min_val=100, max_val=10000, suffix="", step=100)
+        self._spin_restart_threshold.setFixedWidth(100)
+
+        form.addRow(self._chk_restart)
+        form.addRow(lbl_small("Umbral de caracteres"), self._spin_restart_threshold)
+
+        self.layout_.addLayout(form)
+        self.layout_.addStretch(1)
+
+        self._combo_source.currentIndexChanged.connect(self._emit_changed)
+        self._combo_target.currentIndexChanged.connect(self._emit_changed)
+        self._chk_restart.toggled.connect(self._on_restart_toggled)
+        self._spin_restart_threshold.valueChanged.connect(self._emit_changed)
+
+    def _on_restart_toggled(self, checked: bool) -> None:
+        self._spin_restart_threshold.setEnabled(checked)
+        self._emit_changed()
+
+    def _set_restart(self, enabled: bool, threshold: int) -> None:
+        self._chk_restart.blockSignals(True)
+        self._chk_restart.setChecked(enabled)
+        self._chk_restart.blockSignals(False)
+        self._spin_restart_threshold.setValue(threshold)
+        self._spin_restart_threshold.setEnabled(self._chk_restart.isChecked())
+
+    def load(self) -> None:
+        set_combo_data(self._combo_source, get_translation_source())
+        set_combo_data(self._combo_target, get_translation_target())
+        self._set_restart(get_ocr_restart_enabled(), get_ocr_restart_char_threshold())
+
+    def save(self) -> None:
+        set_translation_source(self._combo_source.currentData() or TRANSLATION_SOURCE)
+        set_translation_target(self._combo_target.currentData() or TRANSLATION_TARGET)
+        set_ocr_restart_enabled(self._chk_restart.isChecked())
+        set_ocr_restart_char_threshold(self._spin_restart_threshold.value())
+
+    def reset(self) -> None:
+        set_combo_data(self._combo_source, TRANSLATION_SOURCE)
+        set_combo_data(self._combo_target, TRANSLATION_TARGET)
+        self._set_restart(OCR_RESTART_ENABLED, OCR_RESTART_CHAR_THRESHOLD)
+
+    def is_modified(self) -> bool:
+        return any((
+            self._combo_source.currentData() != TRANSLATION_SOURCE,
+            self._combo_target.currentData() != TRANSLATION_TARGET,
+            self._chk_restart.isChecked() != OCR_RESTART_ENABLED,
+            self._spin_restart_threshold.value() != OCR_RESTART_CHAR_THRESHOLD,
+        ))

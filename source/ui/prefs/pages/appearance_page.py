@@ -1,0 +1,231 @@
+# OCR Translator - Copyright (C) 2026 ZProjects - AGPL-3.0-or-later
+"""Página 'Appearance': color de selección, borde y fuente del resultado."""
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QFontComboBox, QFrame,
+)
+from PySide6.QtCore import Qt, QTimer, QCoreApplication
+from PySide6.QtGui import QColor, QFont
+
+from preferences import (
+    get_selection_color, set_selection_color,
+    get_result_font_family, set_result_font_family,
+    get_selection_border_width, set_selection_border_width,
+)
+from config import SELECTION_BORDER_WIDTH, SELECTION_COLOR, RESULT_FONT_FAMILY
+from ..styles import STYLE_BTN_COLOR, STYLE_FONTCOMBO
+from ..widgets import StepSpinBox, lbl, lbl_small, make_form
+from ..color_dialog import pick_selection_color, rainbow_swatch_style, solid_swatch_style
+from .base_page import BasePage
+
+_T = QCoreApplication.translate
+
+
+class AppearancePage(BasePage):
+    def __init__(self, parent=None) -> None:
+        super().__init__(
+            _T('Preferences', 'Appearance'),
+            _T('Preferences', 'Color of the selection area and font of the translated text.'),
+            parent,
+        )
+        self._selection_color: str = get_selection_color()
+        self._rainbow_active: bool = self._selection_color == "rainbow"
+        self._rainbow_hue: int = 0
+
+        self._rainbow_timer = QTimer(self)
+        self._rainbow_timer.setInterval(30)
+        self._rainbow_timer.timeout.connect(self._tick_rainbow)
+
+        form = make_form()
+
+        self._btn_color = QPushButton()
+        self._btn_color.setStyleSheet(STYLE_BTN_COLOR)
+        self._btn_color.setFixedSize(80, 28)
+        self._btn_color.setCursor(Qt.PointingHandCursor)
+        self._btn_color.clicked.connect(self._pick_color)
+        self._update_color_btn(self._selection_color)
+
+        color_row = QHBoxLayout()
+        color_row.setSpacing(8)
+        color_row.addWidget(self._btn_color)
+        color_row.addWidget(lbl_small(_T('Preferences', 'border color when selected')))
+
+        self.font_combo = QFontComboBox()
+        self.font_combo.setFixedWidth(220)
+        self.font_combo.setEditable(False)
+        self.font_combo.setCursor(Qt.PointingHandCursor)
+        self.font_combo.setStyleSheet(STYLE_FONTCOMBO)
+
+        font_row = QHBoxLayout()
+        font_row.setSpacing(8)
+        font_row.addWidget(self.font_combo)
+        font_row.addStretch(1)
+
+        self.spin_border_width = StepSpinBox(min_val=1, max_val=10, suffix=" px")
+        self.spin_border_width.setRange(1, 10)
+        self.spin_border_width.setFixedWidth(82)
+        self.spin_border_width.setValue(SELECTION_BORDER_WIDTH)
+        self.spin_border_width.setFocusPolicy(Qt.NoFocus)
+
+        color_row.addWidget(self.spin_border_width)
+        color_row.addWidget(lbl_small(_T('Preferences', 'border width')))
+        color_row.addStretch(1)
+
+        form.addRow(lbl(_T('Preferences', 'Selection color:')), color_row)
+        form.addRow(lbl(_T('Preferences', 'Result font:')), font_row)
+
+        self.layout_.addLayout(form)
+        self.layout_.addSpacing(12)
+        self.layout_.addWidget(self._build_preview())
+        self.layout_.addStretch(1)
+
+        self.font_combo.currentFontChanged.connect(self._update_preview)
+        self.font_combo.currentFontChanged.connect(self._emit_changed)
+        self.spin_border_width.valueChanged.connect(self._update_preview)
+        self.spin_border_width.valueChanged.connect(self._emit_changed)
+
+    # ------------------------------------------------------
+    # Preview
+    # ------------------------------------------------------
+    def _build_preview(self) -> QWidget:
+        container = QWidget()
+        container.setObjectName("preview_container")
+        container.setStyleSheet("""
+            QWidget#preview_container {
+                background-color: #1e1e1e;
+                border: 1px solid #444444;
+                border-radius: 6px;
+            }
+        """)
+        container.setFixedHeight(90)
+
+        v = QVBoxLayout(container)
+        v.setContentsMargins(12, 8, 12, 8)
+        v.setSpacing(6)
+
+        lbl_title = QLabel(_T('Preferences', 'Preview'))
+        lbl_title.setStyleSheet("color: #888888; font-size: 14px;")
+
+        self._preview_frame = QFrame()
+        self._preview_frame.setFrameShape(QFrame.Box)
+        self._preview_frame.setFixedHeight(44)
+
+        self._preview_label = QLabel(_T('Preferences', 'Translation Preview'))
+        self._preview_label.setAlignment(Qt.AlignCenter)
+
+        inner = QVBoxLayout(self._preview_frame)
+        inner.setContentsMargins(6, 2, 6, 2)
+        inner.addWidget(self._preview_label)
+
+        v.addWidget(lbl_title)
+        v.addWidget(self._preview_frame)
+
+        self._update_preview()
+        return container
+
+    def _update_preview(self, *_) -> None:
+        family = self.font_combo.currentFont().family()
+        color = self._selection_color if self._selection_color != "rainbow" else "#00aaff"
+        width = self.spin_border_width.value()
+
+        self._preview_frame.setStyleSheet(
+            f"QFrame {{ border: {width}px solid {color}; border-radius: 4px; background-color: #2a2a2a; }}"
+        )
+        self._preview_label.setStyleSheet(
+            f"color: #ffffff; font-family: '{family}'; font-size: 14pt; border: none;"
+        )
+
+    # ------------------------------------------------------
+    # Color
+    # ------------------------------------------------------
+    def _pick_color(self) -> None:
+        result = pick_selection_color(self.window(), self._selection_color)
+        if result is None:
+            return
+        if result == "rainbow":
+            self._rainbow_active = True
+            self._selection_color = "rainbow"
+            self._rainbow_timer.start()
+            self._update_color_btn("rainbow")
+        else:
+            self._rainbow_active = False
+            self._rainbow_timer.stop()
+            self._rainbow_hue = 0
+            self._selection_color = result
+            self._update_color_btn(self._selection_color)
+        self._emit_changed()
+        self._update_preview()
+
+    def _update_color_btn(self, hex_color: str) -> None:
+        if hex_color == "rainbow":
+            self._btn_color.setStyleSheet(rainbow_swatch_style())
+        else:
+            self._btn_color.setStyleSheet(solid_swatch_style(hex_color))
+
+    def _tick_rainbow(self) -> None:
+        self._rainbow_hue = (self._rainbow_hue + 3) % 360
+        color = QColor.fromHsv(self._rainbow_hue, 255, 255)
+        width = self.spin_border_width.value()
+        self._preview_frame.setStyleSheet(
+            f"QFrame {{ border: {width}px solid {color.name()}; border-radius: 4px; background-color: #2a2a2a; }}"
+        )
+        self._update_color_btn(color.name())
+
+    # ------------------------------------------------------
+    # Contrato de página
+    # ------------------------------------------------------
+    def load(self) -> None:
+        self._selection_color = get_selection_color()
+
+        family = get_result_font_family()
+        self.font_combo.blockSignals(True)
+        idx = self.font_combo.findText(family, Qt.MatchFixedString)
+        if idx >= 0:
+            self.font_combo.setCurrentIndex(idx)
+        else:
+            self.font_combo.setCurrentFont(QFont(family))
+        self.font_combo.blockSignals(False)
+
+        self.spin_border_width.setValue(get_selection_border_width())
+
+        if self._selection_color == "rainbow":
+            self._rainbow_active = True
+            self._update_color_btn("rainbow")
+            self._rainbow_timer.start()
+        else:
+            self._rainbow_active = False
+            self._rainbow_timer.stop()
+            self._update_color_btn(self._selection_color)
+
+        self._update_preview()
+
+    def save(self) -> None:
+        set_selection_color(self._selection_color)
+        set_result_font_family(self.font_combo.currentFont().family())
+        set_selection_border_width(self.spin_border_width.value())
+
+    def reset(self) -> None:
+        self._rainbow_timer.stop()
+        self._rainbow_active = False
+        self._rainbow_hue = 0
+        self._selection_color = SELECTION_COLOR
+        self._update_color_btn(self._selection_color)
+
+        self.font_combo.blockSignals(True)
+        self.font_combo.setCurrentFont(QFont(RESULT_FONT_FAMILY))
+        self.font_combo.blockSignals(False)
+
+        self.spin_border_width.setValue(SELECTION_BORDER_WIDTH)
+        self._update_preview()
+
+    def is_modified(self) -> bool:
+        return any((
+            self._selection_color.lower() != SELECTION_COLOR.lower(),
+            self.font_combo.currentFont().family() != RESULT_FONT_FAMILY,
+            self.spin_border_width.value() != SELECTION_BORDER_WIDTH,
+        ))
+
+    def stop_runtime(self) -> None:
+        if self._rainbow_timer.isActive():
+            self._rainbow_timer.stop()
