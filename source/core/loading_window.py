@@ -395,6 +395,7 @@ class UnifiedResultWindow:
     # ==========================================================
     @staticmethod
     def _dominant_text_color_from_array(img_array, bx1, by1, bx2, by2,
+                                         bg_override: tuple[int, int, int] | None = None,
                                          debug_info: list | None = None) -> QColor:
         import cv2
 
@@ -410,18 +411,29 @@ class UnifiedResultWindow:
         h, w = region.shape[:2]
         flat = region.reshape(-1, 3)
 
-        # --- 1) Fondo = color cuantizado más frecuente (igual que antes) ---
-        q = flat >> 4
-        qidx = (q[:, 0] << 8) | (q[:, 1] << 4) | q[:, 2]
-        counts = np.bincount(qidx, minlength=4096)
-        bg_bin = int(np.argmax(counts))
-        bg_color = np.array(
-            [(bg_bin >> 8) & 0xF, (bg_bin >> 4) & 0xF, bg_bin & 0xF],
-            dtype=np.int32,
-        ) * 16 + 8
-        backdrop = flat.mean(axis=0).astype(np.int32)
+        # --- 1) Fondo: usar el fondo externo real (del inpainting) o el borde
+        #     de la caja, para evitar que trazos densos (ej. coreano/CJK en negrita)
+        #     ganen el bin cuantizado #0 y se confundan con el fondo. ---
+        if bg_override is not None:
+            bg_color = np.array(bg_override, dtype=np.int32)
+        else:
+            if h >= 3 and w >= 3:
+                border = np.concatenate([
+                    region[0, :, :],
+                    region[-1, :, :],
+                    region[1:-1, 0, :],
+                    region[1:-1, -1, :],
+                ], axis=0)
+            else:
+                border = flat
+            q = border >> 4
+            qidx = (q[:, 0] << 8) | (q[:, 1] << 4) | q[:, 2]
+            counts = np.bincount(qidx, minlength=4096)
+            bg_bin = int(np.argmax(counts))
+            bg_samples = border[qidx == bg_bin]
+            bg_color = np.median(bg_samples, axis=0).astype(np.int32)
 
-        # --- 2) Texto = píxeles alejados del fondo (igual que antes) ---
+        # --- 2) Texto = píxeles alejados del fondo ---
         diff = flat - bg_color
         dist2 = (diff * diff).sum(axis=1)
         mask = dist2 > 3025
@@ -434,7 +446,7 @@ class UnifiedResultWindow:
         core = flat[mask]
         core_px = int(core.shape[0])
 
-        # --- 4) NUEVO: selección por luminancia. Fondo oscuro -> el texto
+        # --- 4) Selección por luminancia. Fondo oscuro -> el texto
         #     son los píxeles MÁS claros del núcleo (y al revés). ---
         lum_w = np.array([0.299, 0.587, 0.114], dtype=np.float32)
         lum = core @ lum_w
@@ -521,7 +533,7 @@ class UnifiedResultWindow:
         excluded = np.zeros((img_h, img_w), dtype=bool)
         rectangles = []
 
-        for block in blocks:
+        for idx, block in enumerate(blocks):
             bx1, by1, bx2, by2 = block["box"]
 
             x1 = max(
@@ -556,10 +568,10 @@ class UnifiedResultWindow:
             if x2 <= x1 or y2 <= y1:
                 continue
 
-            rectangles.append((x1, y1, x2, y2))
+            rectangles.append((idx, x1, y1, x2, y2))
             excluded[y1:y2, x1:x2] = True
 
-        for x1, y1, x2, y2 in rectangles:
+        for idx, x1, y1, x2, y2 in rectangles:
             samples = None
 
             # Ampliar la búsqueda si no hay fondo disponible cerca.
@@ -607,6 +619,12 @@ class UnifiedResultWindow:
                 axis=0,
             ).astype(np.uint8)
 
+            blocks[idx]["_inpaint_bg"] = (
+                int(background_color[0]),
+                int(background_color[1]),
+                int(background_color[2]),
+            )
+
             # Cubrir por completo: sin transparencia ni desenfoque.
             result[y1:y2, x1:x2] = background_color
 
@@ -641,7 +659,9 @@ class UnifiedResultWindow:
             rx2 = int(bx2 * scale_factor); ry2 = int(by2 * scale_factor)
 
             text_color = self._dominant_text_color_from_array(
-                img_array, bx1, by1, bx2, by2, debug_info=debug_infos
+                img_array, bx1, by1, bx2, by2,
+                bg_override=block.get("_inpaint_bg"),
+                debug_info=debug_infos,
             )
             box_w = rx2 - rx1; box_h = ry2 - ry1
             text = translated_lines[line_idx]
