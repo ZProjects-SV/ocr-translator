@@ -77,7 +77,6 @@ from preferences import (
 
 from core.ocr_engine import OCREngine
 from core.translator import Translator
-from core.screen_capture import ScreenCapture
 from core.loading_window import UnifiedResultWindow
 from ui.selection_window import capture_selection
 from ui.prefs.window import PreferencesWindow
@@ -200,7 +199,6 @@ class OCRTranslatorApp:
 
         self.ocr_engine = None
         self.translator = None
-        self.screen_capture = None
         self.icon = None
         self.running = True
         self.capturing = False
@@ -279,7 +277,6 @@ class OCRTranslatorApp:
 
         splash.set_status(QCoreApplication.translate('Splash', 'Loading translator...'), 0.85)
         self.translator = Translator()
-        self.screen_capture = ScreenCapture(self.ocr_engine, self.translator)
 
         self.setup_tray_icon()
         splash.set_status(QCoreApplication.translate('Splash', 'Ready') + f" v{APP_VERSION}", 0.90)
