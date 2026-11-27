@@ -2,9 +2,10 @@
 """Página 'Translation': idiomas y reinicio del motor OCR."""
 from __future__ import annotations
 
-from PySide6.QtWidgets import QCheckBox
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel
 from PySide6.QtCore import QCoreApplication
 
+from core.ocr_engine import OCREngine
 from preferences import (
     get_translation_source, set_translation_source,
     get_translation_target, set_translation_target,
@@ -33,7 +34,17 @@ class TranslationPage(BasePage):
         self._combo_source = make_lang_combo(allow_auto=True)
         self._combo_target = make_lang_combo()
 
-        form.addRow(lbl(_T('Preferences', 'Source language')), self._combo_source)
+        self._lbl_ocr_restart_warn = QLabel("The OCR engine will restart upon saving.")
+        self._lbl_ocr_restart_warn.setStyleSheet("color: #f5c542; font-size: 11px;")
+        self._lbl_ocr_restart_warn.setVisible(False)
+
+        source_row = QHBoxLayout()
+        source_row.setContentsMargins(0, 0, 0, 0)
+        source_row.setSpacing(10)
+        source_row.addWidget(self._combo_source)
+        source_row.addWidget(self._lbl_ocr_restart_warn, 1)
+
+        form.addRow(lbl(_T('Preferences', 'Source language')), source_row)
         form.addRow(lbl(_T('Preferences', 'Target language')), self._combo_target)
 
         self._chk_restart = QCheckBox(_T('Preferences', 'Free up memory after a large extraction'))
@@ -61,10 +72,23 @@ class TranslationPage(BasePage):
         self.layout_.addLayout(form)
         self.layout_.addStretch(1)
 
-        self._combo_source.currentIndexChanged.connect(self._emit_changed)
+        self._combo_source.currentIndexChanged.connect(self._on_source_changed)
         self._combo_target.currentIndexChanged.connect(self._emit_changed)
         self._chk_restart.toggled.connect(self._on_restart_toggled)
         self._spin_restart_threshold.valueChanged.connect(self._emit_changed)
+
+    def _on_source_changed(self, *_) -> None:
+        self._update_ocr_restart_warning()
+        self._emit_changed()
+
+    def _update_ocr_restart_warning(self) -> None:
+        selected = self._combo_source.currentData()
+        saved = get_translation_source()
+        needs_restart = (
+            OCREngine.get_rec_model_for_lang(selected)
+            != OCREngine.get_rec_model_for_lang(saved)
+        )
+        self._lbl_ocr_restart_warn.setVisible(needs_restart)
 
     def _on_restart_toggled(self, checked: bool) -> None:
         self._spin_restart_threshold.setEnabled(checked)
@@ -81,6 +105,7 @@ class TranslationPage(BasePage):
         set_combo_data(self._combo_source, get_translation_source())
         set_combo_data(self._combo_target, get_translation_target())
         self._set_restart(get_ocr_restart_enabled(), get_ocr_restart_char_threshold())
+        self._update_ocr_restart_warning()
 
     def save(self) -> None:
         set_translation_source(self._combo_source.currentData() or TRANSLATION_SOURCE)
@@ -92,6 +117,7 @@ class TranslationPage(BasePage):
         set_combo_data(self._combo_source, TRANSLATION_SOURCE)
         set_combo_data(self._combo_target, TRANSLATION_TARGET)
         self._set_restart(OCR_RESTART_ENABLED, OCR_RESTART_CHAR_THRESHOLD)
+        self._update_ocr_restart_warning()
 
     def is_modified(self) -> bool:
         return any((

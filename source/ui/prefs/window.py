@@ -1,4 +1,4 @@
-﻿# OCR Translator - Copyright (C) 2026 ZProjects - AGPL-3.0-or-later
+# OCR Translator - Copyright (C) 2026 ZProjects - AGPL-3.0-or-later
 """Ventana principal de preferencias: sólo layout, navegación y botones.
 
 Para agregar una sección nueva: crear una página en ui/prefs/pages/
@@ -24,6 +24,7 @@ from .pages.appearance_page import AppearancePage
 
 class PreferencesWindow(QWidget):
     closed = Signal()
+    saved = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -117,6 +118,7 @@ class PreferencesWindow(QWidget):
     def _on_save(self) -> None:
         for page in self._pages:
             page.save()
+        self.saved.emit()
         self._do_close()
 
     def _on_reset(self) -> None:

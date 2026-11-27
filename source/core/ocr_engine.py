@@ -14,6 +14,8 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with OCR Translator. If not, see <https://www.gnu.org/licenses/>.
+from __future__ import annotations
+
 import os
 import gc
 import time
@@ -33,6 +35,7 @@ from config import (
 from preferences import (
     get_ocr_restart_enabled,
     get_ocr_restart_char_threshold,
+    get_translation_source,
 )
 
 # ==========================================================
@@ -116,7 +119,7 @@ def _reading_order_key(b):
 
 
 # ==========================================================
-# Cache LRU de engines (Simplificado ya que no hay múltiples idiomas)
+# Cache LRU de engines por modelo de reconocimiento
 # ==========================================================
 class _EngineCache:
     def __init__(self, max_size: int = 1):
@@ -157,6 +160,12 @@ class OCREngine:
     _FIXED_DET_LIMIT = 960
     _GC_EVERY_N_CALLS = 5
     _MAX_THREADS = 4
+    _DEFAULT_DET_MODEL = "PP-OCRv6_medium_det"
+    _DEFAULT_REC_MODEL = "PP-OCRv6_medium_rec"
+    _REC_MODEL_BY_SOURCE = {
+        "ko": "korean_PP-OCRv5_mobile_rec",
+        "ru": "eslav_PP-OCRv5_mobile_rec",
+    }
 
     def __init__(self):
         self._cache = _EngineCache(max_size=1)
@@ -165,8 +174,27 @@ class OCREngine:
         self._use_gpu = False
         self._needs_restart = False
 
-        # Como es multilenguaje, usamos una clave fija para la caché
-        self._cache_key = ("multilang",)
+        self._cache_key = (self._get_rec_model_name(),)
+        self._load_engine()
+
+    @classmethod
+    def get_rec_model_for_lang(cls, source_lang: str | None = None) -> str:
+        """Devuelve el modelo de reconocimiento adecuado para el idioma origen."""
+        lang = source_lang if source_lang is not None else get_translation_source()
+        return cls._REC_MODEL_BY_SOURCE.get(lang, cls._DEFAULT_REC_MODEL)
+
+    def _get_rec_model_name(self, source_lang: str | None = None) -> str:
+        return self.get_rec_model_for_lang(source_lang)
+
+    @property
+    def current_rec_model(self) -> str:
+        return self._cache_key[0]
+
+    def reload_for_source(self, source_lang: str | None = None) -> None:
+        """Libera el motor actual y carga el correspondiente al idioma origen."""
+        self.release_engine()
+        self._needs_restart = False
+        self._cache_key = (self.get_rec_model_for_lang(source_lang),)
         self._load_engine()
 
     # ==========================================================
@@ -308,7 +336,7 @@ class OCREngine:
     # ==========================================================
     # Construcción del engine (GPU o CPU)
     # ==========================================================
-    def _build_engine(self):
+    def _build_engine(self, rec_model_name: str):
         from paddleocr import PaddleOCR
 
         self._use_gpu = self._detect_gpu_support()
@@ -346,20 +374,24 @@ class OCREngine:
                 "log_severity_level": 3,
             }
 
+        logger.info(
+            f"Modelos OCR: det={self._DEFAULT_DET_MODEL}, rec={rec_model_name}"
+        )
         logger.info(f"engine_config: {engine_config}")
 
+        paddle_kwargs = dict(
+            engine="onnxruntime",
+            text_detection_model_name=self._DEFAULT_DET_MODEL,
+            text_recognition_model_name=rec_model_name,
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+            text_det_limit_side_len=self._FIXED_DET_LIMIT,
+            text_det_limit_type="max",
+        )
+
         try:
-            engine = PaddleOCR(
-                engine="onnxruntime",
-                engine_config=engine_config,
-                text_detection_model_name="PP-OCRv6_medium_det",
-                text_recognition_model_name="PP-OCRv6_medium_rec",
-                use_doc_orientation_classify=False,
-                use_doc_unwarping=False,
-                use_textline_orientation=False,
-                text_det_limit_side_len=self._FIXED_DET_LIMIT,
-                text_det_limit_type="max",
-            )
+            engine = PaddleOCR(engine_config=engine_config, **paddle_kwargs)
         except Exception as e:
             if self._use_gpu:
                 logger.warning(
@@ -379,17 +411,7 @@ class OCREngine:
                     "log_severity_level": 3,
                 }
                 logger.info(f"engine_config (fallback CPU): {engine_config}")
-                engine = PaddleOCR(
-                    engine="onnxruntime",
-                    engine_config=engine_config,
-                    text_detection_model_name="PP-OCRv6_medium_det",
-                    text_recognition_model_name="PP-OCRv6_medium_rec",
-                    use_doc_orientation_classify=False,
-                    use_doc_unwarping=False,
-                    use_textline_orientation=False,
-                    text_det_limit_side_len=self._FIXED_DET_LIMIT,
-                    text_det_limit_type="max",
-                )
+                engine = PaddleOCR(engine_config=engine_config, **paddle_kwargs)
             else:
                 raise
 
@@ -405,7 +427,8 @@ class OCREngine:
             self._engine = cached
             return
 
-        engine = self._build_engine()
+        rec_model_name = self._cache_key[0]
+        engine = self._build_engine(rec_model_name)
 
         self._cache.put(self._cache_key, engine)
         self._engine = engine
@@ -415,7 +438,16 @@ class OCREngine:
         self._engine = None
         gc.collect()
 
-    def _ensure_engine_ready(self) -> None:
+    def _ensure_engine_ready(self, source_lang: str | None = None) -> None:
+        target_key = (self._get_rec_model_name(source_lang),)
+        if target_key != self._cache_key:
+            logger.info(
+                f"Cambio de modelo de reconocimiento: "
+                f"{self._cache_key[0]} -> {target_key[0]}"
+            )
+            self._cache_key = target_key
+            self._engine = None
+
         if self._needs_restart:
             logger.info(
                 "Reinicio solicitado por extracción grande anterior. "
@@ -540,11 +572,17 @@ class OCREngine:
     # ---------------------------------------------------------
     # Inferencia unificada
     # ---------------------------------------------------------
-    def _run_inference(self, image: Image.Image, save_debug: bool = False, return_boxes: bool = False):
+    def _run_inference(
+        self,
+        image: Image.Image,
+        save_debug: bool = False,
+        return_boxes: bool = False,
+        source_lang: str | None = None,
+    ):
         if image.width < 10 or image.height < 10:
             return ("", []) if return_boxes else ""
 
-        self._ensure_engine_ready()
+        self._ensure_engine_ready(source_lang=source_lang)
 
         if self._engine is None:
             raise RuntimeError("OCR engine no inicializado")
@@ -614,11 +652,11 @@ class OCREngine:
     # ---------------------------------------------------------
     # API pública
     # ---------------------------------------------------------
-    def extract_text(self, image: Image.Image, save_debug: bool = False) -> str:
-        return self._run_inference(image, save_debug, return_boxes=False)
+    def extract_text(self, image: Image.Image, save_debug: bool = False, source_lang: str | None = None) -> str:
+        return self._run_inference(image, save_debug, return_boxes=False, source_lang=source_lang)
 
-    def extract_text_with_boxes(self, image: Image.Image, save_debug: bool = False):
-        return self._run_inference(image, save_debug, return_boxes=True)
+    def extract_text_with_boxes(self, image: Image.Image, save_debug: bool = False, source_lang: str | None = None):
+        return self._run_inference(image, save_debug, return_boxes=True, source_lang=source_lang)
 
     def process_area(self, x1, y1, x2, y2) -> str:
         img = self.capture_area(x1, y1, x2, y2)

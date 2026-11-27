@@ -214,9 +214,10 @@ class SplashScreen(QWidget):
         self._closed = True
         self._dot_timer.stop()
         self.hide()
-        self.deleteLater()
         if self._is_error:
             self._app.quit()
+        else:
+            QTimer.singleShot(150, self.deleteLater)
 
     def _do_close(self):
         self._close_safely()

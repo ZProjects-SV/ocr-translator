@@ -204,9 +204,11 @@ class OCRTranslatorApp:
         self.icon = None
         self.running = True
         self.capturing = False
+        self._reloading_ocr = False
         self._active_result = None
         self._prefs_window = None
         self._about_window = None
+        self._splash = None
         self._ocr_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ocr_worker")
         self._current_language = "en"
         self._translator = None
@@ -249,11 +251,12 @@ class OCRTranslatorApp:
         # ---------------------------------------------------------
         # COMPROBACIÓN DIRECTA EN main.py DE LA RUTA DE PADDLEX
         # ---------------------------------------------------------
+        rec_model = OCREngine.get_rec_model_for_lang(get_translation_source())
         paddle_dir = Path.home() / ".paddlex" / "official_models"
         models_exist = (
             paddle_dir.exists() and 
             (paddle_dir / "PP-OCRv6_medium_det_onnx").is_dir() and 
-            (paddle_dir / "PP-OCRv6_medium_rec_onnx").is_dir()
+            (paddle_dir / f"{rec_model}_onnx").is_dir()
         )
 
         if not models_exist:
@@ -349,7 +352,7 @@ class OCRTranslatorApp:
     # BLOQUE: Flujo de Captura y Procesamiento de Resultados
     # ==========================================================
     def start_capture(self):
-        if not self.running or self.capturing or self._prefs_window is not None:
+        if not self.running or self.capturing or self._reloading_ocr or self._prefs_window is not None:
             return
         self.capturing = True
         self._signals.start_capture_s.emit()
@@ -585,6 +588,49 @@ class OCRTranslatorApp:
         dlg.raise_()
         dlg.activateWindow()
 
+    def _reload_ocr_with_splash(self, source_lang: str) -> None:
+        self._reloading_ocr = True
+        splash = SplashScreen()
+        self._splash = splash
+        splash.destroyed.connect(lambda *_: setattr(self, "_splash", None))
+        splash.show()
+
+        def _worker():
+            try:
+                rec_model = OCREngine.get_rec_model_for_lang(source_lang)
+                paddle_dir = Path.home() / ".paddlex" / "official_models"
+                models_exist = (
+                    paddle_dir.exists() and
+                    (paddle_dir / "PP-OCRv6_medium_det_onnx").is_dir() and
+                    (paddle_dir / f"{rec_model}_onnx").is_dir()
+                )
+
+                if not models_exist:
+                    splash.set_download_mode()
+                    splash.set_status(QCoreApplication.translate('Splash', 'Downloading models...'), 0.10)
+                    splash.set_download_animation_enabled(True)
+                    with ProgressCapture(splash, QCoreApplication.translate('Splash', 'Downloading'), 0.10, 0.55):
+                        self.ocr_engine.reload_for_source(source_lang)
+                    splash.set_download_animation_enabled(False)
+                    splash.set_status(QCoreApplication.translate('Splash', 'Models downloaded. Loading engine...'), 0.70)
+                else:
+                    splash.set_status(QCoreApplication.translate('Splash', 'Loading OCR engine...'), 0.20)
+                    with ProgressCapture(splash, QCoreApplication.translate('Splash', 'Loading'), 0.20, 0.65):
+                        self.ocr_engine.reload_for_source(source_lang)
+
+                splash.set_status(QCoreApplication.translate('Splash', 'Warming up model...'), 0.80)
+                self._warmup_ocr()
+
+                splash.set_status(QCoreApplication.translate('Splash', 'Ready to use.'), 1.0)
+                splash.show_completion_button()
+            except Exception as e:
+                print(f"[ERROR RELOAD OCR] {e}")
+                splash.show_error(str(e))
+            finally:
+                self._reloading_ocr = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def _run_preferences_window(self):
         if self._prefs_window is not None:
             try:
@@ -599,6 +645,13 @@ class OCRTranslatorApp:
         win = PreferencesWindow()
         self._prefs_window = win
 
+        def _on_saved():
+            new_source = get_translation_source()
+            if self.ocr_engine is not None:
+                new_rec_model = OCREngine.get_rec_model_for_lang(new_source)
+                if new_rec_model != self.ocr_engine.current_rec_model:
+                    QTimer.singleShot(0, lambda lang=new_source: self._reload_ocr_with_splash(lang))
+
         def _on_destroyed(*_):
             self._prefs_window = None
             try:
@@ -606,6 +659,7 @@ class OCRTranslatorApp:
             except Exception:
                 pass
 
+        win.saved.connect(_on_saved)
         win.destroyed.connect(_on_destroyed)
 
         win.show()
