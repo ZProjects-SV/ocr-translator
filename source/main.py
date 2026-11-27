@@ -1,4 +1,4 @@
-﻿# OCR Translator
+# OCR Translator
 # Copyright (C) 2026 ZProjects
 #
 # This file is part of OCR Translator.
@@ -66,7 +66,14 @@ from config import (
     APP_USER_MODEL_ID,
     TRAY_NAME,
 )
-from preferences import get_capture_hotkeys, get_capture_secondary_1, get_capture_secondary_2
+from preferences import (
+    get_capture_hotkeys,
+    get_capture_secondary_1,
+    get_capture_secondary_2,
+    get_translation_source,
+    get_translation_target,
+    get_translation_max_chars,
+)
 
 from core.ocr_engine import OCREngine
 from core.translator import Translator
@@ -394,7 +401,12 @@ class OCRTranslatorApp:
                     QCoreApplication.translate('Result', 'Translating (%1 characters)...')
                     .replace('%1', str(len(original_text)))
                 )
-                translated_text = self.translator.translate(original_text)
+                translated_text = self.translator.translate(
+                    original_text,
+                    source=get_translation_source(),
+                    target=get_translation_target(),
+                    max_chars=get_translation_max_chars(),
+                )
                 result_window.show_result(translated_text, cropped_image, blocks)
 
             except Exception as e:

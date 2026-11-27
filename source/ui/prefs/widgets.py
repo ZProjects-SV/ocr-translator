@@ -33,12 +33,17 @@ def make_form() -> QFormLayout:
     return form
 
 
-def make_lang_combo() -> QComboBox:
+def make_lang_combo(*, allow_auto: bool = False) -> QComboBox:
     combo = QComboBox()
     combo.setStyleSheet(STYLE_LANG_COMBO)
     combo.setFixedWidth(220)
+
+    if allow_auto:
+        combo.addItem(TRANSLATION_LANG_DISPLAY["auto"], "auto")
+
     for code in TRANSLATION_LANG_CHOICES:
         combo.addItem(TRANSLATION_LANG_DISPLAY[code], code)
+
     return combo
 
 

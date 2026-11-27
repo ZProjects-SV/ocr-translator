@@ -30,13 +30,13 @@ class TranslationPage(BasePage):
         )
         form = make_form()
 
-        self._combo_source = make_lang_combo()
+        self._combo_source = make_lang_combo(allow_auto=True)
         self._combo_target = make_lang_combo()
 
         form.addRow(lbl(_T('Preferences', 'Source language')), self._combo_source)
         form.addRow(lbl(_T('Preferences', 'Target language')), self._combo_target)
 
-        self._chk_restart = QCheckBox(_T('Preferences', 'Restart OCR engine after large extraction'))
+        self._chk_restart = QCheckBox(_T('Preferences', 'Free up memory after a large extraction'))
         self._chk_restart.setStyleSheet("""
             QCheckBox { color: #ffffff; spacing: 8px; }
             QCheckBox::indicator {

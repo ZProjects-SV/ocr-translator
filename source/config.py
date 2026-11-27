@@ -34,7 +34,7 @@ TRANSLATION_CACHE_ENABLED = True
 
 TRANSLATION_LANG_CHOICES = [
     "en", "es", "pt", "fr",
-    "de", "it", "ja", "ko", "zh-CN",
+    "de", "it", "ja", "ko", "zh-CN", "ru",
 ]
 
 TRANSLATION_TO_PADDLE_LANG = {
@@ -45,6 +45,7 @@ TRANSLATION_TO_PADDLE_LANG = {
 
 # Nombres completos para mostrar en la UI
 TRANSLATION_LANG_DISPLAY = {
+    "auto":  "Detect language",
     "en":    "English",
     "es":    "Español",
     "pt":    "Português",
@@ -54,6 +55,7 @@ TRANSLATION_LANG_DISPLAY = {
     "ja":    "日本語",
     "ko":    "한국어",
     "zh-CN": "中文 (简体)",
+    "ru":    "Русский",
 }
 
 PADDLE_LANG = "en"

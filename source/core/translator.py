@@ -123,10 +123,12 @@ class Translator:
     def translate(self, text: str, source: str = "en", target: str = "es", max_chars: int = 4500) -> str:
         if not text:
             return ""
+        print(f"[TRANSLATE ENTRADA] ({source}) {text!r}")
         t0 = time.perf_counter()
         chunks = self._split_text_intelligently(text, max_chars)
         translated = " ".join(self._translate_chunk(c, source, target) for c in chunks)
         elapsed = time.perf_counter() - t0
         print(f"[TRANSLATE] Completado en {elapsed:.2f}s ({len(chunks)} chunk(s), "
               f"{self._request_count} petición(es) HTTP)")
+        print(f"[TRANSLATE SALIDA] ({target}) {translated!r}")
         return translated
