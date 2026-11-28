@@ -88,11 +88,189 @@ from PIL import Image
 import pystray
 import keyboard
 import ctypes
+import ctypes.wintypes
+import time
 import tempfile
 import msvcrt
 
 hotkeys = get_capture_hotkeys()
 hotkey_text = ", ".join(hotkeys)
+
+
+# ==========================================================
+# BLOQUE: Blindaje del Backend de Teclado (Win32 + keyboard)
+# ==========================================================
+_kb_backend_hardened = False
+_active_hhook = None
+_active_hook_proc = None
+
+
+def _is_scan_code_physically_pressed(scan_code: int, event=None) -> bool:
+    """Verifica con Win32 GetAsyncKeyState si la tecla física sigue realmente pulsada."""
+    if sys.platform != "win32":
+        return False
+    try:
+        user32 = ctypes.windll.user32
+        import keyboard._winkeyboard as wk
+
+        # Modificadores comunes por scan code en Windows (Ctrl, Shift, Alt/AltGr, Win)
+        if scan_code in (29, 57373):
+            vks = (0x11, 0xA2, 0xA3)
+        elif scan_code in (42, 54):
+            vks = (0x10, 0xA0, 0xA1)
+        elif scan_code in (56, 541, 57400):
+            vks = (0x12, 0xA4, 0xA5)
+        elif scan_code in (91, 57435):
+            vks = (0x5B,)
+        elif scan_code in (92, 57436):
+            vks = (0x5C,)
+        else:
+            vk = -scan_code if scan_code < 0 else (
+                wk.scan_code_to_vk.get(scan_code, 0) or user32.MapVirtualKeyW(scan_code, 1)
+            )
+            vks = (vk,) if vk and vk > 0 else ()
+
+        if vks:
+            return any(bool(user32.GetAsyncKeyState(int(vk)) & 0x8000) for vk in vks)
+
+        if event is not None:
+            ev_time = getattr(event, "time", 0) or 0
+            return (time.time() - ev_time) < 2.0
+    except Exception:
+        pass
+    return False
+
+
+def _purge_stale_pressed_keys(force_all: bool = False) -> int:
+    """
+    Limpia teclas o modificadores 'fantasma' cuyo evento KEY_UP se perdió en Windows
+    (por ejemplo tras Alt+Tab, bloqueo de pantalla, ventanas elevadas o cambio de foco).
+    """
+    removed = 0
+    try:
+        import keyboard._winkeyboard as wk
+        user32 = ctypes.windll.user32 if sys.platform == "win32" else None
+
+        lock = getattr(keyboard, "_pressed_events_lock", None)
+        pressed = getattr(keyboard, "_pressed_events", None)
+        logical = getattr(keyboard, "_logically_pressed_keys", None)
+        listener = getattr(keyboard, "_listener", None)
+
+        def _do_purge():
+            nonlocal removed
+            if sys.platform == "win32" and user32 is not None:
+                shift_down = not force_all and any(
+                    bool(user32.GetAsyncKeyState(vk) & 0x8000) for vk in (0x10, 0xA0, 0xA1)
+                )
+                if not shift_down:
+                    wk.shift_is_pressed = False
+
+                altgr_down = not force_all and bool(user32.GetAsyncKeyState(0xA5) & 0x8000)
+                if not altgr_down:
+                    wk.altgr_is_pressed = False
+                    wk.ignore_next_right_alt = False
+
+            if pressed is None:
+                return
+
+            for sc, ev in list(pressed.items()):
+                if force_all or not _is_scan_code_physically_pressed(sc, ev):
+                    pressed.pop(sc, None)
+                    if logical is not None:
+                        logical.pop(sc, None)
+                    if listener is not None:
+                        if hasattr(listener, "active_modifiers"):
+                            listener.active_modifiers.discard(sc)
+                        if hasattr(listener, "modifier_states"):
+                            listener.modifier_states.pop(sc, None)
+                    removed += 1
+
+            if force_all and listener is not None:
+                if hasattr(listener, "active_modifiers"):
+                    listener.active_modifiers.clear()
+                if hasattr(listener, "modifier_states"):
+                    listener.modifier_states.clear()
+                if logical is not None:
+                    logical.clear()
+
+        if lock is not None:
+            with lock:
+                _do_purge()
+        else:
+            _do_purge()
+    except Exception:
+        pass
+    return removed
+
+
+def _harden_keyboard_backend() -> None:
+    """
+    Corrige dos defectos internos de la librería `keyboard` en Windows:
+    1) `keyboard._winkeyboard.listen` pasa un puntero NULL `LPMSG()` a `GetMessageW` y usa
+       una condición invertida (`while not GetMessage(...)`), lo que provoca un crash por
+       Access Violation en el hilo del hook en cuanto recibe cualquier mensaje Win32.
+    2) Antes de procesar cada `KEY_DOWN`, purga cualquier tecla fantasma en `_pressed_events`
+       que ya no esté físicamente pulsada según `GetAsyncKeyState`.
+    """
+    global _kb_backend_hardened, _active_hhook, _active_hook_proc
+    if _kb_backend_hardened or sys.platform != "win32":
+        return
+
+    try:
+        import keyboard._winkeyboard as wk
+
+        orig_set_hook = wk.SetWindowsHookEx
+
+        def _tracked_set_hook(idHook, lpfn, hMod, dwThreadId):
+            global _active_hhook, _active_hook_proc
+            if _active_hhook:
+                try:
+                    wk.UnhookWindowsHookEx(_active_hhook)
+                except Exception:
+                    pass
+                _active_hhook = None
+            _active_hook_proc = lpfn
+            h = orig_set_hook(idHook, lpfn, hMod, dwThreadId)
+            _active_hhook = h
+            return h
+
+        def _safe_wk_listen(callback):
+            global _active_hhook
+            wk.prepare_intercept(callback)
+            msg = ctypes.wintypes.MSG()
+            lpmsg = ctypes.byref(msg)
+            try:
+                while wk.GetMessage(lpmsg, 0, 0, 0) > 0:
+                    wk.TranslateMessage(lpmsg)
+                    wk.DispatchMessage(lpmsg)
+            finally:
+                if _active_hhook:
+                    try:
+                        wk.UnhookWindowsHookEx(_active_hhook)
+                    except Exception:
+                        pass
+                    _active_hhook = None
+
+        wk.SetWindowsHookEx = _tracked_set_hook
+        wk.listen = _safe_wk_listen
+
+        listener = getattr(keyboard, "_listener", None)
+        if listener is not None and hasattr(listener, "direct_callback"):
+            orig_direct_callback = listener.direct_callback
+
+            def _hardened_direct_callback(event):
+                try:
+                    if getattr(event, "event_type", None) == keyboard.KEY_DOWN:
+                        _purge_stale_pressed_keys(force_all=False)
+                except Exception:
+                    pass
+                return orig_direct_callback(event)
+
+            listener.direct_callback = _hardened_direct_callback
+
+        _kb_backend_hardened = True
+    except Exception as e:
+        print(f"[WARN] No se pudo aplicar blindaje al backend de teclado: {e}")
 
 
 # ==========================================================
@@ -202,22 +380,30 @@ class OCRTranslatorApp:
         self.icon = None
         self.running = True
         self.capturing = False
+        self._selection_active = False
+        self._capturing_ts = 0.0
         self._reloading_ocr = False
         self._active_result = None
         self._prefs_window = None
         self._about_window = None
         self._splash = None
+        self._hotkey_lock = threading.Lock()
         self._ocr_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ocr_worker")
         self._current_language = "en"
         self._translator = None
         self._qt_translator = None
         self._apply_language(self._load_language())
 
+        self._hotkey_watchdog = QTimer(self.qt_app)
+        self._hotkey_watchdog.setInterval(15000)
+        self._hotkey_watchdog.timeout.connect(self._check_hotkeys_health)
+
     def run(self):
         splash = SplashScreen()
         splash.show()
         self.qt_app.processEvents()
         self._install_keyboard_hook()
+        self._hotkey_watchdog.start()
 
         def _worker():
             try:
@@ -306,6 +492,7 @@ class OCRTranslatorApp:
     # BLOQUE: Atajos de Teclado (Hooks Globales)
     # ==========================================================
     def _install_keyboard_hook(self):
+        _harden_keyboard_backend()
         self._register_hotkeys()
 
     def _safe_start_capture(self):
@@ -315,9 +502,105 @@ class OCRTranslatorApp:
         except Exception as e:
             print(f"[ERROR HOTKEY CALLBACK] {type(e).__name__}: {e}")
 
-    def _register_hotkeys(self):
+    def _reinstall_native_hook_thread(self):
+        """
+        Detiene limpiamente el hilo de `WH_KEYBOARD_LL` (si existe) mediante `WM_QUIT`,
+        desinstala el hook anterior e inicia un hilo de escucha nativo nuevo.
+        """
+        if sys.platform != "win32":
+            return
         try:
-            keyboard.unhook_all_hotkeys()
+            _harden_keyboard_backend()
+            listener = getattr(keyboard, "_listener", None)
+            if listener is None:
+                return
+
+            old_thread = getattr(listener, "listening_thread", None)
+            if old_thread is not None and old_thread.is_alive() and old_thread.ident:
+                ctypes.windll.user32.PostThreadMessageW(int(old_thread.ident), 0x0012, 0, 0)
+                old_thread.join(timeout=0.5)
+
+            with listener.lock:
+                proc_thread = getattr(listener, "processing_thread", None)
+                if proc_thread is None or not proc_thread.is_alive():
+                    listener.processing_thread = threading.Thread(target=listener.process, daemon=True)
+                    listener.processing_thread.start()
+
+                listener.listening = True
+                listener.listening_thread = threading.Thread(target=listener.listen, daemon=True)
+                listener.listening_thread.start()
+        except Exception as e:
+            print(f"[WARN] No se pudo reinstalar el hilo nativo del hook: {e}")
+
+    def restart_hotkeys(self, full_native_reset: bool = True):
+        """
+        Reinicia el estado interno de teclas presionadas, reinstala el hook nativo
+        de Windows si `full_native_reset=True`, y vuelve a registrar todos los atajos.
+        """
+        if not self.running:
+            return
+        if not self._selection_active and self.capturing:
+            self.capturing = False
+
+        with self._hotkey_lock:
+            _purge_stale_pressed_keys(force_all=True)
+            if full_native_reset:
+                self._reinstall_native_hook_thread()
+            self._register_hotkeys()
+
+    def _check_hotkeys_health(self):
+        """
+        Watchdog periódico:
+        1) Libera `capturing` si quedó huérfano sin ventana de selección activa.
+        2) Purga teclas/modificadores fantasma cuyo KEY_UP se haya perdido.
+        3) Verifica que el hilo del hook nativo `WH_KEYBOARD_LL`, su cola de mensajes
+           Win32 y la tabla de hotkeys sigan vivos; si no, los reinstala automáticamente.
+        """
+        if not self.running:
+            return
+
+        if self.capturing and not self._selection_active:
+            if (time.monotonic() - self._capturing_ts) > 5.0:
+                self.capturing = False
+
+        _purge_stale_pressed_keys(force_all=False)
+
+        needs_reset = False
+        try:
+            listener = getattr(keyboard, "_listener", None)
+            if listener is None or not getattr(listener, "listening", False):
+                needs_reset = True
+            else:
+                lt = getattr(listener, "listening_thread", None)
+                pt = getattr(listener, "processing_thread", None)
+                if lt is None or not lt.is_alive() or pt is None or not pt.is_alive():
+                    needs_reset = True
+                elif sys.platform == "win32":
+                    if not _active_hhook:
+                        needs_reset = True
+                    elif lt.ident and not ctypes.windll.user32.PostThreadMessageW(int(lt.ident), 0x0000, 0, 0):
+                        needs_reset = True
+
+                nb_hk = getattr(listener, "nonblocking_hotkeys", None)
+                b_hk = getattr(listener, "blocking_hotkeys", None)
+                if not nb_hk and not b_hk:
+                    needs_reset = True
+        except Exception:
+            needs_reset = True
+
+        if needs_reset:
+            print("[WARN] Watchdog detectó degradación del hook de teclado. Reiniciando...")
+            self.restart_hotkeys(full_native_reset=True)
+
+    def _register_hotkeys(self):
+        global hotkey_text
+        _harden_keyboard_backend()
+        _purge_stale_pressed_keys(force_all=True)
+
+        try:
+            listener = getattr(keyboard, "_listener", None)
+            if listener is not None and hasattr(listener, "blocking_hotkeys"):
+                keyboard.unhook_all_hotkeys()
         except Exception as e:
             print(f"[WARN] unhook_all_hotkeys falló: {e}")
 
@@ -335,13 +618,31 @@ class OCRTranslatorApp:
             except Exception as e:
                 print(f"[WARN] {getter.__name__} falló: {e}")
 
+        seen = set()
+        unique_hotkeys = []
+        for hk in hotkeys_list:
+            hk_clean = str(hk).strip()
+            if hk_clean and hk_clean.lower() not in seen:
+                seen.add(hk_clean.lower())
+                unique_hotkeys.append(hk_clean)
+
         registered = []
-        for hotkey in hotkeys_list:
+        for hotkey in unique_hotkeys:
             try:
                 keyboard.add_hotkey(hotkey, self._safe_start_capture)
                 registered.append(hotkey)
             except Exception as e:
                 print(f"[ERROR] No se pudo registrar '{hotkey}': {e}")
+
+        try:
+            primary_hks = get_capture_hotkeys()
+            if primary_hks:
+                hotkey_text = ", ".join(primary_hks)
+            if self.icon:
+                self.icon.title = f"OCR Translator - {hotkey_text}"
+                self.icon.update_menu()
+        except Exception:
+            pass
 
         print(f"[OK] Hotkeys registrados: {', '.join(registered) if registered else 'ninguno'}")
 
@@ -349,18 +650,30 @@ class OCRTranslatorApp:
     # BLOQUE: Flujo de Captura y Procesamiento de Resultados
     # ==========================================================
     def start_capture(self):
-        if not self.running or self.capturing or self._reloading_ocr or self._prefs_window is not None:
+        if (
+            not self.running
+            or self.capturing
+            or self._reloading_ocr
+            or self._prefs_window is not None
+            or self.ocr_engine is None
+        ):
             return
         self.capturing = True
+        self._capturing_ts = time.monotonic()
         self._signals.start_capture_s.emit()
 
     def _run_selection_window(self):
+        self._selection_active = True
+        self.capturing = True
+        self._capturing_ts = time.monotonic()
         try:
             capture_selection(self.on_area_selected)
         except Exception as e:
             print(f"[ERROR SelectionWindow] {type(e).__name__}: {e}")
         finally:
+            self._selection_active = False
             self.capturing = False
+            _purge_stale_pressed_keys(force_all=False)
 
     def on_area_selected(self, x1, y1, x2, y2, cropped_image):
         if cropped_image.width < 10 or cropped_image.height < 10:
@@ -450,11 +763,14 @@ class OCRTranslatorApp:
     def on_capture(self, icon, item):
         self.start_capture()
 
+    def on_restart_hotkeys(self, icon, item):
+        self.restart_hotkeys(full_native_reset=True)
+
     def on_about(self, icon, item):
         self._signals.open_about.emit()
 
     def on_preferences(self, icon, item):
-        if self.capturing:
+        if self.capturing and not self._selection_active:
             self.capturing = False
         self._signals.open_preferences.emit()
 
@@ -471,6 +787,7 @@ class OCRTranslatorApp:
         "ja":    "日本語",
         "ko":    "한국어",
         "zhcn": "中文 (简体)",
+        "ru":    "Русский",
     }
 
     def _load_language(self):
@@ -523,6 +840,10 @@ class OCRTranslatorApp:
                 lambda i: QCoreApplication.translate('Tray', 'Capture and Translate') + f" {hotkey_text}",
                 self.on_capture,
                 default=True,
+            ),
+            pystray.MenuItem(
+                lambda i: QCoreApplication.translate('Tray', 'Restart hotkeys'),
+                self.on_restart_hotkeys,
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
@@ -652,7 +973,7 @@ class OCRTranslatorApp:
         def _on_destroyed(*_):
             self._prefs_window = None
             try:
-                self._register_hotkeys()
+                self.restart_hotkeys(full_native_reset=False)
             except Exception:
                 pass
 
