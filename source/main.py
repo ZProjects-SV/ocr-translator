@@ -54,7 +54,7 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
 if sys.stderr and hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-from PySide6.QtWidgets import QApplication, QDialog, QVBoxLayout, QLabel
+from PySide6.QtWidgets import QApplication, QDialog, QVBoxLayout, QLabel, QMessageBox
 from PySide6.QtGui import QIcon
 from PySide6.QtCore import (QObject, Signal, Qt, QTimer, QTranslator, QLocale,
                            QLibraryInfo, QCoreApplication, QSettings)
@@ -77,9 +77,11 @@ from preferences import (
 
 from core.ocr_engine import OCREngine
 from core.translator import Translator
+from core.updater import check_for_updates
 from core.loading_window import UnifiedResultWindow
 from ui.selection_window import capture_selection
 from ui.prefs.window import PreferencesWindow
+from ui.update_dialog import UpdateDialog
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -316,6 +318,8 @@ class _Signals(QObject):
     model_download_finished = Signal(str)
     model_download_failed = Signal(str)
     language_changed = Signal(str)
+    update_available = Signal(object)
+    update_check_feedback = Signal(str, str)
 
     def __init__(self):
         super().__init__()
@@ -371,6 +375,8 @@ class OCRTranslatorApp:
         self._signals.open_preferences.connect(self._run_preferences_window)
         self._signals.open_about.connect(self._run_about_window)
         self._signals.language_changed.connect(self._apply_language)
+        self._signals.update_available.connect(self._show_update_dialog)
+        self._signals.update_check_feedback.connect(self._show_update_feedback)
         icon_path = self.get_resource_path("resources/icon.ico")
         if os.path.exists(icon_path):
             self.qt_app.setWindowIcon(QIcon(icon_path))
@@ -386,6 +392,8 @@ class OCRTranslatorApp:
         self._active_result = None
         self._prefs_window = None
         self._about_window = None
+        self._update_dialog = None
+        self._checking_updates = False
         self._splash = None
         self._hotkey_lock = threading.Lock()
         self._ocr_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ocr_worker")
@@ -419,6 +427,19 @@ class OCRTranslatorApp:
     # BLOQUE: Carga Asíncrona y Calentamiento de Motores
     # ==========================================================
     def _load_with_splash(self, splash: SplashScreen):
+        update_result = {"release": None}
+        update_done = threading.Event()
+
+        def _bg_update_check():
+            try:
+                update_result["release"] = check_for_updates()
+            except Exception as e:
+                print(f"[WARN] Update check failed: {e}")
+            finally:
+                update_done.set()
+
+        threading.Thread(target=_bg_update_check, daemon=True).start()
+
         frames_dir = os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
             "resources", "splash_frames"
@@ -473,6 +494,14 @@ class OCRTranslatorApp:
         
         splash.set_status(QCoreApplication.translate('Splash', 'Ready to use.'), 1.0)
         splash.show_completion_button()
+
+        def _notify_if_update():
+            update_done.wait(timeout=10.0)
+            rel = update_result.get("release")
+            if rel is not None and self.running:
+                self._signals.update_available.emit(rel)
+
+        threading.Thread(target=_notify_if_update, daemon=True).start()
 
     def _run_tray(self):
         try:
@@ -747,6 +776,7 @@ class OCRTranslatorApp:
         def _force_exit():
             import time
             time.sleep(1)
+            release_single_instance_lock()
             os._exit(0)
 
         threading.Thread(target=_force_exit, daemon=True).start()
@@ -758,6 +788,7 @@ class OCRTranslatorApp:
             icon.stop()
         except Exception:
             pass
+        release_single_instance_lock()
         QTimer.singleShot(100, lambda: os._exit(0))
 
     def on_capture(self, icon, item):
@@ -768,6 +799,83 @@ class OCRTranslatorApp:
 
     def on_about(self, icon, item):
         self._signals.open_about.emit()
+
+    def on_check_updates(self, icon, item):
+        if self._checking_updates:
+            return
+        self._checking_updates = True
+
+        def _worker():
+            try:
+                release = check_for_updates()
+                if release is not None:
+                    self._signals.update_available.emit(release)
+                else:
+                    self._signals.update_check_feedback.emit(
+                        QCoreApplication.translate("Updater", "Up to date"),
+                        QCoreApplication.translate(
+                            "Updater",
+                            "You are already using the latest version (v%1).",
+                        ).replace("%1", APP_VERSION),
+                    )
+            except Exception as e:
+                self._signals.update_check_feedback.emit(
+                    QCoreApplication.translate("Updater", "Update check failed"),
+                    str(e),
+                )
+            finally:
+                self._checking_updates = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _show_update_dialog(self, release_info):
+        if self._update_dialog is not None:
+            try:
+                if self._update_dialog.isVisible():
+                    self._update_dialog.raise_()
+                    self._update_dialog.activateWindow()
+                    return
+            except Exception:
+                self._update_dialog = None
+
+        dlg = UpdateDialog(
+            release_info,
+            on_apply_and_exit=self._shutdown_for_update,
+            translator=self.translator,
+            target_lang=self._current_language,
+        )
+        dlg.destroyed.connect(lambda *_: setattr(self, "_update_dialog", None))
+        self._update_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
+    def _show_update_feedback(self, title: str, message: str):
+        box = QMessageBox()
+        box.setIcon(QMessageBox.Information)
+        box.setWindowTitle(title)
+        box.setText(message)
+        box.setAttribute(Qt.WA_QuitOnClose, False)
+        box.exec()
+
+    def _shutdown_for_update(self):
+        self.running = False
+        try:
+            if self.ocr_engine:
+                self.ocr_engine.release_engine()
+        except Exception:
+            pass
+        try:
+            keyboard.unhook_all_hotkeys()
+        except Exception:
+            pass
+        try:
+            if self.icon:
+                self.icon.stop()
+        except Exception:
+            pass
+        release_single_instance_lock()
+        QTimer.singleShot(100, lambda: os._exit(0))
 
     def on_preferences(self, icon, item):
         if self.capturing and not self._selection_active:
@@ -852,6 +960,7 @@ class OCRTranslatorApp:
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(lambda i: QCoreApplication.translate('Tray', 'Preferences'), self.on_preferences),
+            pystray.MenuItem(lambda i: QCoreApplication.translate('Tray', 'Check for updates'), self.on_check_updates),
             pystray.MenuItem(lambda i: QCoreApplication.translate('Tray', 'About'), self.on_about),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(lambda i: QCoreApplication.translate('Tray', 'Quit'), self.on_quit),

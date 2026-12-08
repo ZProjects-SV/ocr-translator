@@ -82,8 +82,7 @@ cmd = [
     '--exclude-module', 'notebook',
     '--exclude-module', 'numpy.testing',
     '--exclude-module', 'numpy.testing._private',
-    
-    '--uac-admin',
+
 ]
 
 # Metadata dinámica
