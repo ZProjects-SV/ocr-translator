@@ -446,68 +446,73 @@ GPLv3 ライセンス</translation>
         <translation>新しいバージョンが利用可能です！</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="248"/>
-        <location filename="../ui/update_dialog.py" line="448"/>
+        <location filename="../ui/update_dialog.py" line="249"/>
+        <location filename="../ui/update_dialog.py" line="456"/>
         <source>Later</source>
         <translation>後で</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="254"/>
+        <location filename="../ui/update_dialog.py" line="251"/>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <location filename="../ui/update_dialog.py" line="259"/>
         <source>Update now</source>
         <translation>今すぐ更新</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="316"/>
+        <location filename="../ui/update_dialog.py" line="324"/>
         <source>Cancelling...</source>
         <translation>キャンセル中...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="325"/>
+        <location filename="../ui/update_dialog.py" line="333"/>
         <source>Auto-update is only available in the compiled application. Opened GitHub Releases.</source>
         <translation>自動更新はコンパイルされたアプリケーションでのみ利用可能です。GitHub Releases を開きました。</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="332"/>
+        <location filename="../ui/update_dialog.py" line="340"/>
         <source>No portable ZIP asset found. Opened GitHub Releases.</source>
         <translation>ポータブル ZIP アセットが見つかりませんでした。GitHub Releases を開きました。</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="343"/>
+        <location filename="../ui/update_dialog.py" line="351"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="344"/>
+        <location filename="../ui/update_dialog.py" line="352"/>
         <source>Downloading update...</source>
         <translation>更新をダウンロード中...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="390"/>
+        <location filename="../ui/update_dialog.py" line="398"/>
         <source>Downloading update... %1 MB / %2 MB</source>
         <translation>更新をダウンロード中... %1 MB / %2 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="398"/>
+        <location filename="../ui/update_dialog.py" line="406"/>
         <source>Downloading update... %1 MB</source>
         <translation>更新をダウンロード中... %1 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="405"/>
+        <location filename="../ui/update_dialog.py" line="413"/>
         <source>Extracting files...</source>
         <translation>ファイルを展開中...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="415"/>
+        <location filename="../ui/update_dialog.py" line="423"/>
         <source>Applying update and restarting...</source>
         <translation>更新を適用して再起動中...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="432"/>
+        <location filename="../ui/update_dialog.py" line="440"/>
         <source>Administrator permission was cancelled or denied.</source>
         <translation>管理者権限がキャンセルまたは拒否されました。</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="450"/>
+        <location filename="../ui/update_dialog.py" line="458"/>
         <source>Update failed: %1</source>
         <translation>更新に失敗しました: %1</translation>
     </message>

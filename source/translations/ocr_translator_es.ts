@@ -446,68 +446,73 @@ Licenciado bajo GPLv3.</translation>
         <translation>No se proporcionaron notas de la versión.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="248"/>
-        <location filename="../ui/update_dialog.py" line="448"/>
+        <location filename="../ui/update_dialog.py" line="249"/>
+        <location filename="../ui/update_dialog.py" line="456"/>
         <source>Later</source>
         <translation>Más tarde</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="254"/>
+        <location filename="../ui/update_dialog.py" line="251"/>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <location filename="../ui/update_dialog.py" line="259"/>
         <source>Update now</source>
         <translation>Actualizar ahora</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="316"/>
+        <location filename="../ui/update_dialog.py" line="324"/>
         <source>Cancelling...</source>
         <translation>Cancelando...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="325"/>
+        <location filename="../ui/update_dialog.py" line="333"/>
         <source>Auto-update is only available in the compiled application. Opened GitHub Releases.</source>
         <translation>La actualización automática solo está disponible en la aplicación compilada. Se abrió GitHub Releases.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="332"/>
+        <location filename="../ui/update_dialog.py" line="340"/>
         <source>No portable ZIP asset found. Opened GitHub Releases.</source>
         <translation>No se encontró un archivo ZIP portable. Se abrió GitHub Releases.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="343"/>
+        <location filename="../ui/update_dialog.py" line="351"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="344"/>
+        <location filename="../ui/update_dialog.py" line="352"/>
         <source>Downloading update...</source>
         <translation>Descargando actualización...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="390"/>
+        <location filename="../ui/update_dialog.py" line="398"/>
         <source>Downloading update... %1 MB / %2 MB</source>
         <translation>Descargando actualización... %1 MB / %2 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="398"/>
+        <location filename="../ui/update_dialog.py" line="406"/>
         <source>Downloading update... %1 MB</source>
         <translation>Descargando actualización... %1 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="405"/>
+        <location filename="../ui/update_dialog.py" line="413"/>
         <source>Extracting files...</source>
         <translation>Extrayendo archivos...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="415"/>
+        <location filename="../ui/update_dialog.py" line="423"/>
         <source>Applying update and restarting...</source>
         <translation>Aplicando actualización y reiniciando...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="432"/>
+        <location filename="../ui/update_dialog.py" line="440"/>
         <source>Administrator permission was cancelled or denied.</source>
         <translation>El permiso de administrador fue cancelado o denegado.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="450"/>
+        <location filename="../ui/update_dialog.py" line="458"/>
         <source>Update failed: %1</source>
         <translation>Error al actualizar: %1</translation>
     </message>

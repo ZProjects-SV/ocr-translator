@@ -25,6 +25,7 @@ GITHUB_REPO_OWNER = "ZProjects-SV"
 GITHUB_REPO_NAME = "ocr-translator"
 GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}/releases/latest"
 GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}/releases"
+AUTO_UPDATE_ENABLED = True  # Poner en False para compilaciones de Microsoft Store (MSIX)
 # (Dependencias/Interacciones: Usado globalmente por 'main.py' y 'preferences.py' para registrar la app en Windows y en QSettings)
 
 

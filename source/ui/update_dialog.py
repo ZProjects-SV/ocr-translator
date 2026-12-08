@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from config import APP_VERSION
+from config import APP_VERSION, AUTO_UPDATE_ENABLED
 from core.updater import (
     ReleaseInfo,
     download_update,
@@ -190,7 +190,7 @@ class UpdateDialog(QDialog):
         lbl_title.setStyleSheet(STYLE_TITLE)
         layout.addWidget(lbl_title)
 
-        size_str = _format_size(self._release.asset_size)
+        size_str = _format_size(self._release.asset_size) if AUTO_UPDATE_ENABLED else ""
         version_line = f"v{APP_VERSION}  →  v{self._release.version}"
         if size_str:
             version_line += f"  ({size_str})"
@@ -245,7 +245,12 @@ class UpdateDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
 
-        self._btn_later = QPushButton(QCoreApplication.translate("Updater", "Later"))
+        later_text = (
+            QCoreApplication.translate("Updater", "Later")
+            if AUTO_UPDATE_ENABLED
+            else QCoreApplication.translate("Updater", "Close")
+        )
+        self._btn_later = QPushButton(later_text)
         self._btn_later.setStyleSheet(STYLE_BTN_CANCEL)
         self._btn_later.setCursor(Qt.PointingHandCursor)
         self._btn_later.clicked.connect(self._on_later_clicked)
@@ -255,7 +260,10 @@ class UpdateDialog(QDialog):
         self._btn_update.setStyleSheet(STYLE_BTN_SAVE)
         self._btn_update.setCursor(Qt.PointingHandCursor)
         self._btn_update.clicked.connect(self._on_update_clicked)
-        btn_row.addWidget(self._btn_update)
+        if AUTO_UPDATE_ENABLED:
+            btn_row.addWidget(self._btn_update)
+        else:
+            self._btn_update.hide()
 
         layout.addLayout(btn_row)
 

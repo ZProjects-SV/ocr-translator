@@ -446,68 +446,73 @@ GPLv3 라이선스</translation>
         <translation>새 버전을 사용할 수 있습니다!</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="248"/>
-        <location filename="../ui/update_dialog.py" line="448"/>
+        <location filename="../ui/update_dialog.py" line="249"/>
+        <location filename="../ui/update_dialog.py" line="456"/>
         <source>Later</source>
         <translation>나중에</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="254"/>
+        <location filename="../ui/update_dialog.py" line="251"/>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <location filename="../ui/update_dialog.py" line="259"/>
         <source>Update now</source>
         <translation>지금 업데이트</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="316"/>
+        <location filename="../ui/update_dialog.py" line="324"/>
         <source>Cancelling...</source>
         <translation>취소 중...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="325"/>
+        <location filename="../ui/update_dialog.py" line="333"/>
         <source>Auto-update is only available in the compiled application. Opened GitHub Releases.</source>
         <translation>자동 업데이트는 컴파일된 애플리케이션에서만 사용할 수 있습니다. GitHub Releases를 열었습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="332"/>
+        <location filename="../ui/update_dialog.py" line="340"/>
         <source>No portable ZIP asset found. Opened GitHub Releases.</source>
         <translation>포터블 ZIP 파일을 찾을 수 없습니다. GitHub Releases를 열었습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="343"/>
+        <location filename="../ui/update_dialog.py" line="351"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="344"/>
+        <location filename="../ui/update_dialog.py" line="352"/>
         <source>Downloading update...</source>
         <translation>업데이트 다운로드 중...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="390"/>
+        <location filename="../ui/update_dialog.py" line="398"/>
         <source>Downloading update... %1 MB / %2 MB</source>
         <translation>업데이트 다운로드 중... %1 MB / %2 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="398"/>
+        <location filename="../ui/update_dialog.py" line="406"/>
         <source>Downloading update... %1 MB</source>
         <translation>업데이트 다운로드 중... %1 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="405"/>
+        <location filename="../ui/update_dialog.py" line="413"/>
         <source>Extracting files...</source>
         <translation>파일 압축 해제 중...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="415"/>
+        <location filename="../ui/update_dialog.py" line="423"/>
         <source>Applying update and restarting...</source>
         <translation>업데이트 적용 및 재시작 중...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="432"/>
+        <location filename="../ui/update_dialog.py" line="440"/>
         <source>Administrator permission was cancelled or denied.</source>
         <translation>관리자 권한이 취소되었거나 거부되었습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="450"/>
+        <location filename="../ui/update_dialog.py" line="458"/>
         <source>Update failed: %1</source>
         <translation>업데이트 실패: %1</translation>
     </message>

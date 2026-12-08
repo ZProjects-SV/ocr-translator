@@ -446,68 +446,73 @@ Copyright (C) 2026 ZProjects
         <translation>发现新版本！</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="248"/>
-        <location filename="../ui/update_dialog.py" line="448"/>
+        <location filename="../ui/update_dialog.py" line="249"/>
+        <location filename="../ui/update_dialog.py" line="456"/>
         <source>Later</source>
         <translation>稍后</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="254"/>
+        <location filename="../ui/update_dialog.py" line="251"/>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../ui/update_dialog.py" line="259"/>
         <source>Update now</source>
         <translation>立即更新</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="316"/>
+        <location filename="../ui/update_dialog.py" line="324"/>
         <source>Cancelling...</source>
         <translation>正在取消...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="325"/>
+        <location filename="../ui/update_dialog.py" line="333"/>
         <source>Auto-update is only available in the compiled application. Opened GitHub Releases.</source>
         <translation>自动更新仅在已编译的应用程序中可用。已打开 GitHub Releases。</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="332"/>
+        <location filename="../ui/update_dialog.py" line="340"/>
         <source>No portable ZIP asset found. Opened GitHub Releases.</source>
         <translation>未找到便携版 ZIP 文件。已打开 GitHub Releases。</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="343"/>
+        <location filename="../ui/update_dialog.py" line="351"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="344"/>
+        <location filename="../ui/update_dialog.py" line="352"/>
         <source>Downloading update...</source>
         <translation>正在下载更新...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="390"/>
+        <location filename="../ui/update_dialog.py" line="398"/>
         <source>Downloading update... %1 MB / %2 MB</source>
         <translation>正在下载更新... %1 MB / %2 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="398"/>
+        <location filename="../ui/update_dialog.py" line="406"/>
         <source>Downloading update... %1 MB</source>
         <translation>正在下载更新... %1 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="405"/>
+        <location filename="../ui/update_dialog.py" line="413"/>
         <source>Extracting files...</source>
         <translation>正在解压文件...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="415"/>
+        <location filename="../ui/update_dialog.py" line="423"/>
         <source>Applying update and restarting...</source>
         <translation>正在应用更新并重启...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="432"/>
+        <location filename="../ui/update_dialog.py" line="440"/>
         <source>Administrator permission was cancelled or denied.</source>
         <translation>管理员权限已取消或被拒绝。</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="450"/>
+        <location filename="../ui/update_dialog.py" line="458"/>
         <source>Update failed: %1</source>
         <translation>更新失败：%1</translation>
     </message>
