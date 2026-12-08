@@ -20,14 +20,12 @@ from ..widgets import StepSpinBox, lbl, lbl_small, make_form
 from ..color_dialog import pick_selection_color, rainbow_swatch_style, solid_swatch_style
 from .base_page import BasePage
 
-_T = QCoreApplication.translate
-
 
 class AppearancePage(BasePage):
     def __init__(self, parent=None) -> None:
         super().__init__(
-            _T('Preferences', 'Appearance'),
-            _T('Preferences', 'Color of the selection area and font of the translated text.'),
+            QCoreApplication.translate('Preferences', 'Appearance'),
+            QCoreApplication.translate('Preferences', 'Color of the selection area and font of the translated text.'),
             parent,
         )
         self._selection_color: str = get_selection_color()
@@ -50,7 +48,7 @@ class AppearancePage(BasePage):
         color_row = QHBoxLayout()
         color_row.setSpacing(8)
         color_row.addWidget(self._btn_color)
-        color_row.addWidget(lbl_small(_T('Preferences', 'border color when selected')))
+        color_row.addWidget(lbl_small(QCoreApplication.translate('Preferences', 'border color when selected')))
 
         self.font_combo = QFontComboBox()
         self.font_combo.setFixedWidth(220)
@@ -70,11 +68,11 @@ class AppearancePage(BasePage):
         self.spin_border_width.setFocusPolicy(Qt.NoFocus)
 
         color_row.addWidget(self.spin_border_width)
-        color_row.addWidget(lbl_small(_T('Preferences', 'border width')))
+        color_row.addWidget(lbl_small(QCoreApplication.translate('Preferences', 'border width')))
         color_row.addStretch(1)
 
-        form.addRow(lbl(_T('Preferences', 'Selection color:')), color_row)
-        form.addRow(lbl(_T('Preferences', 'Result font:')), font_row)
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Selection color:')), color_row)
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Result font:')), font_row)
 
         self.layout_.addLayout(form)
         self.layout_.addSpacing(12)
@@ -108,14 +106,14 @@ class AppearancePage(BasePage):
         v.setContentsMargins(12, 8, 12, 8)
         v.setSpacing(6)
 
-        lbl_title = QLabel(_T('Preferences', 'Preview'))
+        lbl_title = QLabel(QCoreApplication.translate('Preferences', 'Preview'))
         lbl_title.setStyleSheet("color: #888888; font-size: 14px;")
 
         self._preview_frame = QFrame()
         self._preview_frame.setFrameShape(QFrame.Box)
         self._preview_frame.setFixedHeight(44)
 
-        self._preview_label = QLabel(_T('Preferences', 'Translation Preview'))
+        self._preview_label = QLabel(QCoreApplication.translate('Preferences', 'Translation Preview'))
         self._preview_label.setAlignment(Qt.AlignCenter)
 
         inner = QVBoxLayout(self._preview_frame)
@@ -142,7 +140,7 @@ class AppearancePage(BasePage):
 
         row = QHBoxLayout()
         row.setSpacing(10)
-        row.addWidget(lbl(_T('Preferences', 'Result scale:')))
+        row.addWidget(lbl(QCoreApplication.translate('Preferences', 'Result scale:')))
         row.addWidget(self._slider_scale)
         row.addWidget(self._lbl_scale_val)
         row.addStretch(1)

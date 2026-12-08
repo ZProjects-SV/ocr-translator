@@ -16,14 +16,12 @@ from ..widgets import lbl, make_form
 from ..hotkey_dialog import HotkeyDialog
 from .base_page import BasePage
 
-_T = QCoreApplication.translate
-
 
 class CapturePage(BasePage):
     def __init__(self, parent=None) -> None:
         super().__init__(
-            _T('Preferences', 'Capture'),
-            _T('Preferences', 'Keyboard shortcuts to start capture and translation.'),
+            QCoreApplication.translate('Preferences', 'Capture'),
+            QCoreApplication.translate('Preferences', 'Keyboard shortcuts to start capture and translation.'),
             parent,
         )
         form = make_form()
@@ -32,12 +30,12 @@ class CapturePage(BasePage):
         self.edit_hotkey_sec1 = self._make_hotkey_field()
         self.edit_hotkey_sec2 = self._make_hotkey_field()
 
-        form.addRow(lbl(_T('Preferences', 'Capture shortcut')), self._hotkey_row(self.edit_hotkey_main))
-        form.addRow(lbl(_T('Preferences', 'Additional shortcut 1')), self._hotkey_row(self.edit_hotkey_sec1, clearable=True))
-        form.addRow(lbl(_T('Preferences', 'Additional shortcut 2')), self._hotkey_row(self.edit_hotkey_sec2, clearable=True))
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Capture shortcut')), self._hotkey_row(self.edit_hotkey_main))
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Additional shortcut 1')), self._hotkey_row(self.edit_hotkey_sec1, clearable=True))
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Additional shortcut 2')), self._hotkey_row(self.edit_hotkey_sec2, clearable=True))
 
         hint = QLabel(
-            _T('Preferences', 'Click on the field to assign a key or combination. '
+            QCoreApplication.translate('Preferences', 'Click on the field to assign a key or combination. '
                               'Mouse clicks are not accepted as shortcuts.')
         )
         hint.setStyleSheet(STYLE_SUBLABEL)
@@ -52,7 +50,7 @@ class CapturePage(BasePage):
         edit = QLineEdit()
         edit.setReadOnly(True)
         edit.setFixedWidth(200)
-        edit.setPlaceholderText(_T('Preferences', 'Not assigned'))
+        edit.setPlaceholderText(QCoreApplication.translate('Preferences', 'Not assigned'))
         edit.setCursor(Qt.PointingHandCursor)
         edit.setAlignment(Qt.AlignCenter)
         edit.setStyleSheet(STYLE_HOTKEY_EDIT)
@@ -70,7 +68,7 @@ class CapturePage(BasePage):
             btn_clear = QPushButton("✕")
             btn_clear.setFixedSize(24, 24)
             btn_clear.setCursor(Qt.PointingHandCursor)
-            btn_clear.setToolTip(_T('Preferences', 'Clear shortcut'))
+            btn_clear.setToolTip(QCoreApplication.translate('Preferences', 'Clear shortcut'))
             btn_clear.setStyleSheet(STYLE_HOTKEY_CLEAR)
             btn_clear.clicked.connect(lambda: self._clear_hotkey(edit))
             row.addWidget(btn_clear)

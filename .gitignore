@@ -40,3 +40,6 @@ logs/
 
 # tests
 test.py
+
+# Scripts
+actualizar_traducciones.ps1

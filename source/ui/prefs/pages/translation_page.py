@@ -19,14 +19,12 @@ from config import (
 from ..widgets import StepSpinBox, lbl, lbl_small, make_form, make_lang_combo, set_combo_data
 from .base_page import BasePage
 
-_T = QCoreApplication.translate
-
 
 class TranslationPage(BasePage):
     def __init__(self, parent=None) -> None:
         super().__init__(
-            _T('Preferences', 'Translation'),
-            _T('Preferences', 'Configure the languages and behavior of the translator.'),
+            QCoreApplication.translate('Preferences', 'Translation'),
+            QCoreApplication.translate('Preferences', 'Configure the languages and behavior of the translator.'),
             parent,
         )
         form = make_form()
@@ -34,7 +32,9 @@ class TranslationPage(BasePage):
         self._combo_source = make_lang_combo(allow_auto=True)
         self._combo_target = make_lang_combo()
 
-        self._lbl_ocr_restart_warn = QLabel("The OCR engine will restart upon saving.")
+        self._lbl_ocr_restart_warn = QLabel(
+            QCoreApplication.translate('Preferences', 'The OCR engine will restart upon saving.')
+        )
         self._lbl_ocr_restart_warn.setStyleSheet("color: #f5c542; font-size: 11px;")
         self._lbl_ocr_restart_warn.setVisible(False)
 
@@ -44,10 +44,10 @@ class TranslationPage(BasePage):
         source_row.addWidget(self._combo_source)
         source_row.addWidget(self._lbl_ocr_restart_warn, 1)
 
-        form.addRow(lbl(_T('Preferences', 'Source language')), source_row)
-        form.addRow(lbl(_T('Preferences', 'Target language')), self._combo_target)
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Source language')), source_row)
+        form.addRow(lbl(QCoreApplication.translate('Preferences', 'Target language')), self._combo_target)
 
-        self._chk_restart = QCheckBox(_T('Preferences', 'Free up memory after a large extraction'))
+        self._chk_restart = QCheckBox(QCoreApplication.translate('Preferences', 'Free up memory after a large extraction'))
         self._chk_restart.setStyleSheet("""
             QCheckBox { color: #ffffff; spacing: 8px; }
             QCheckBox::indicator {

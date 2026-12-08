@@ -18,9 +18,9 @@
 # BLOQUE: Identidad básica de la app
 # ==========================================================
 APP_NAME = "OCR Translator"
-APP_VERSION = "2.0.2"
+APP_VERSION = "2.0.4"
 APP_ORGANIZATION = "ZProjects"
-APP_USER_MODEL_ID = "OCRTranslator.App.2.0.2"
+APP_USER_MODEL_ID = "OCRTranslator.App.2.0.4"
 GITHUB_REPO_OWNER = "ZProjects-SV"
 GITHUB_REPO_NAME = "ocr-translator"
 GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}/releases/latest"
