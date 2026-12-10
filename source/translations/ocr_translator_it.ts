@@ -4,12 +4,12 @@
 <context>
     <name>About</name>
     <message>
-        <location filename="../main.py" line="998"/>
+        <location filename="../main.py" line="1005"/>
         <source>About OCR Translator</source>
         <translation>Informazioni su OCR Translator</translation>
     </message>
     <message>
-        <location filename="../main.py" line="1005"/>
+        <location filename="../main.py" line="1012"/>
         <source>OCR Translator
 Version %1
 Copyright (C) 2026 ZProjects
@@ -105,6 +105,7 @@ Concesso in licenza sotto GPLv3.</translation>
     <message>
         <location filename="../ui/prefs/color_dialog.py" line="155"/>
         <location filename="../ui/prefs/hotkey_dialog.py" line="91"/>
+        <location filename="../ui/prefs/window.py" line="83"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
@@ -114,27 +115,32 @@ Concesso in licenza sotto GPLv3.</translation>
         <translation>Premere un tasto...</translation>
     </message>
     <message>
+        <location filename="../ui/prefs/window.py" line="64"/>
         <location filename="../ui/prefs/pages/translation_page.py" line="26"/>
         <source>Translation</source>
         <translation>Traduzione</translation>
     </message>
     <message>
+        <location filename="../ui/prefs/window.py" line="65"/>
         <location filename="../ui/prefs/pages/capture_page.py" line="23"/>
         <source>Capture</source>
         <translation>Cattura</translation>
     </message>
     <message>
+        <location filename="../ui/prefs/window.py" line="66"/>
         <location filename="../ui/prefs/pages/appearance_page.py" line="27"/>
         <source>Appearance</source>
         <translation>Aspetto</translation>
     </message>
     <message>
+        <location filename="../ui/prefs/window.py" line="82"/>
         <source>Save</source>
-        <translation type="vanished">Salva</translation>
+        <translation>Salva</translation>
     </message>
     <message>
+        <location filename="../ui/prefs/window.py" line="89"/>
         <source>Reset</source>
-        <translation type="vanished">Ripristina</translation>
+        <translation>Ripristina</translation>
     </message>
     <message>
         <location filename="../ui/prefs/pages/translation_page.py" line="27"/>
@@ -277,38 +283,38 @@ Concesso in licenza sotto GPLv3.</translation>
     </message>
     <message>
         <location filename="../main.py" line="469"/>
-        <location filename="../main.py" line="1037"/>
+        <location filename="../main.py" line="1044"/>
         <source>Downloading models...</source>
         <translation>Download dei modelli...</translation>
     </message>
     <message>
         <location filename="../main.py" line="472"/>
-        <location filename="../main.py" line="1039"/>
+        <location filename="../main.py" line="1046"/>
         <location filename="../ui/splash_screen.py" line="199"/>
         <source>Downloading</source>
         <translation>Download in corso</translation>
     </message>
     <message>
         <location filename="../main.py" line="476"/>
-        <location filename="../main.py" line="1042"/>
+        <location filename="../main.py" line="1049"/>
         <source>Models downloaded. Loading engine...</source>
         <translation>Modelli scaricati. Caricamento del motore...</translation>
     </message>
     <message>
         <location filename="../main.py" line="478"/>
-        <location filename="../main.py" line="1044"/>
+        <location filename="../main.py" line="1051"/>
         <source>Loading OCR engine...</source>
         <translation>Caricamento del motore OCR...</translation>
     </message>
     <message>
         <location filename="../main.py" line="479"/>
-        <location filename="../main.py" line="1045"/>
+        <location filename="../main.py" line="1052"/>
         <source>Loading</source>
         <translation>Caricamento</translation>
     </message>
     <message>
         <location filename="../main.py" line="482"/>
-        <location filename="../main.py" line="1048"/>
+        <location filename="../main.py" line="1055"/>
         <source>Warming up model...</source>
         <translation>Riscaldamento del modello...</translation>
     </message>
@@ -324,7 +330,7 @@ Concesso in licenza sotto GPLv3.</translation>
     </message>
     <message>
         <location filename="../main.py" line="495"/>
-        <location filename="../main.py" line="1051"/>
+        <location filename="../main.py" line="1058"/>
         <source>Ready to use.</source>
         <translation>Programma pronto all&apos;uso.</translation>
     </message>
@@ -378,37 +384,37 @@ Concesso in licenza sotto GPLv3.</translation>
 <context>
     <name>Tray</name>
     <message>
-        <location filename="../main.py" line="948"/>
+        <location filename="../main.py" line="955"/>
         <source>Capture and Translate</source>
         <translation>Cattura e Traduci</translation>
     </message>
     <message>
-        <location filename="../main.py" line="953"/>
+        <location filename="../main.py" line="960"/>
         <source>Restart hotkeys</source>
         <translation>Riavvia le scorciatoie</translation>
     </message>
     <message>
-        <location filename="../main.py" line="958"/>
+        <location filename="../main.py" line="965"/>
         <source>Language</source>
         <translation>Lingua</translation>
     </message>
     <message>
-        <location filename="../main.py" line="962"/>
+        <location filename="../main.py" line="969"/>
         <source>Preferences</source>
         <translation>Preferenze</translation>
     </message>
     <message>
-        <location filename="../main.py" line="963"/>
+        <location filename="../main.py" line="970"/>
         <source>Check for updates</source>
         <translation>Controlla gli aggiornamenti</translation>
     </message>
     <message>
-        <location filename="../main.py" line="964"/>
+        <location filename="../main.py" line="971"/>
         <source>About</source>
         <translation>Informazioni</translation>
     </message>
     <message>
-        <location filename="../main.py" line="966"/>
+        <location filename="../main.py" line="973"/>
         <source>Quit</source>
         <translation>Esci</translation>
     </message>
@@ -431,88 +437,87 @@ Concesso in licenza sotto GPLv3.</translation>
         <translation>Controllo degli aggiornamenti non riuscito</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="109"/>
+        <location filename="../ui/update_dialog.py" line="107"/>
         <source>No release notes provided.</source>
         <translation>Nessuna nota di rilascio fornita.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="171"/>
+        <location filename="../ui/update_dialog.py" line="170"/>
         <source>Update Available</source>
         <translation>Aggiornamento disponibile</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="188"/>
+        <location filename="../ui/update_dialog.py" line="187"/>
         <source>A new version is available!</source>
         <translation>È disponibile una nuova versione!</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="249"/>
-        <location filename="../ui/update_dialog.py" line="456"/>
+        <location filename="../ui/update_dialog.py" line="248"/>
+        <location filename="../ui/update_dialog.py" line="472"/>
         <source>Later</source>
         <translation>Più tardi</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="251"/>
+        <location filename="../ui/update_dialog.py" line="250"/>
         <source>Close</source>
         <translation>Chiudi</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="259"/>
+        <location filename="../ui/update_dialog.py" line="258"/>
         <source>Update now</source>
         <translation>Aggiorna ora</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="324"/>
+        <location filename="../ui/update_dialog.py" line="323"/>
         <source>Cancelling...</source>
         <translation>Annullamento...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="333"/>
+        <location filename="../ui/update_dialog.py" line="332"/>
         <source>Auto-update is only available in the compiled application. Opened GitHub Releases.</source>
         <translation>L&apos;aggiornamento automatico è disponibile solo nell&apos;applicazione compilata. GitHub Releases aperto.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="340"/>
+        <location filename="../ui/update_dialog.py" line="339"/>
         <source>No portable ZIP asset found. Opened GitHub Releases.</source>
         <translation>Nessun file ZIP portatile trovato. GitHub Releases aperto.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="351"/>
         <source>Cancel</source>
-        <translation>Annulla</translation>
+        <translation type="vanished">Annulla</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="352"/>
         <source>Downloading update...</source>
-        <translation>Download dell&apos;aggiornamento...</translation>
+        <translation type="vanished">Download dell&apos;aggiornamento...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="398"/>
+        <location filename="../ui/update_dialog.py" line="414"/>
         <source>Downloading update... %1 MB / %2 MB</source>
         <translation>Download dell&apos;aggiornamento... %1 MB / %2 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="406"/>
+        <location filename="../ui/update_dialog.py" line="422"/>
         <source>Downloading update... %1 MB</source>
         <translation>Download dell&apos;aggiornamento... %1 MB</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="413"/>
+        <location filename="../ui/update_dialog.py" line="429"/>
         <source>Extracting files...</source>
         <translation>Estrazione dei file...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="423"/>
+        <location filename="../ui/update_dialog.py" line="439"/>
         <source>Applying update and restarting...</source>
         <translation>Applicazione dell&apos;aggiornamento e riavvio...</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="440"/>
+        <location filename="../ui/update_dialog.py" line="366"/>
+        <location filename="../ui/update_dialog.py" line="456"/>
         <source>Administrator permission was cancelled or denied.</source>
         <translation>L&apos;autorizzazione di amministratore è stata annullata o negata.</translation>
     </message>
     <message>
-        <location filename="../ui/update_dialog.py" line="458"/>
+        <location filename="../ui/update_dialog.py" line="474"/>
         <source>Update failed: %1</source>
         <translation>Aggiornamento non riuscito: %1</translation>
     </message>

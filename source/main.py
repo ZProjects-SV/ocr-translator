@@ -860,6 +860,13 @@ class OCRTranslatorApp:
 
     def _shutdown_for_update(self):
         self.running = False
+
+        def _force_exit():
+            time.sleep(1.0)
+            release_single_instance_lock()
+            os._exit(0)
+
+        threading.Thread(target=_force_exit, daemon=True).start()
         try:
             if self.ocr_engine:
                 self.ocr_engine.release_engine()

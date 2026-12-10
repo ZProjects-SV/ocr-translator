@@ -61,9 +61,9 @@ class PreferencesWindow(QWidget):
             AppearancePage(),
         ]
         titles = [
-            T('Preferences', 'Translation'),
-            T('Preferences', 'Capture'),
-            T('Preferences', 'Appearance'),
+            QCoreApplication.translate('Preferences', 'Translation'),
+            QCoreApplication.translate('Preferences', 'Capture'),
+            QCoreApplication.translate('Preferences', 'Appearance'),
         ]
         for index, (title, page) in enumerate(zip(titles, self._pages)):
             self.pages.addWidget(page)
@@ -79,14 +79,14 @@ class PreferencesWindow(QWidget):
         sep.setFixedHeight(1)
         sep.setStyleSheet(STYLE_SEPARATOR)
 
-        btn_save = QPushButton(T('Preferences', 'Save'))
-        btn_cancel = QPushButton(T('Preferences', 'Cancel'))
+        btn_save = QPushButton(QCoreApplication.translate('Preferences', 'Save'))
+        btn_cancel = QPushButton(QCoreApplication.translate('Preferences', 'Cancel'))
         btn_save.setStyleSheet(STYLE_BTN_SAVE)
         btn_cancel.setStyleSheet(STYLE_BTN_CANCEL)
         btn_save.clicked.connect(self._on_save)
         btn_cancel.clicked.connect(self._do_close)
 
-        self.btn_reset = QPushButton(T('Preferences', 'Reset'))
+        self.btn_reset = QPushButton(QCoreApplication.translate('Preferences', 'Reset'))
         self.btn_reset.setStyleSheet(STYLE_BTN_RESET)
         self.btn_reset.clicked.connect(self._on_reset)
         self.btn_reset.setEnabled(False)

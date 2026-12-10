@@ -92,6 +92,25 @@ for dep in deps_need:
 cmd += ['--clean', '-y']
 
 from PyInstaller.__main__ import run as pyinstaller_run
+import shutil
 
 print("Ejecutando:", " ".join(cmd[3:]))
 pyinstaller_run(cmd[3:])
+
+updater_cmd = [
+    'updater_app.py',
+    '--name', 'OCR_Translator_Updater',
+    '--onefile',
+    '--windowed',
+    '--icon', 'resources/icon.ico',
+    '--add-data', 'resources/icon.ico;resources',
+    '--clean', '-y',
+]
+print("Ejecutando updater:", " ".join(updater_cmd))
+pyinstaller_run(updater_cmd)
+
+updater_src = os.path.join('dist', 'OCR_Translator_Updater.exe')
+updater_dst = os.path.join('dist', 'OCR_Translator', 'OCR_Translator_Updater.exe')
+if os.path.isfile(updater_src) and os.path.isdir(os.path.join('dist', 'OCR_Translator')):
+    shutil.copy2(updater_src, updater_dst)
+    print(f"[OK] Copiado {updater_src} -> {updater_dst}")

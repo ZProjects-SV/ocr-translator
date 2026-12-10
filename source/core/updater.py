@@ -20,6 +20,7 @@ import ctypes
 import json
 import os
 import re
+import shutil
 import ssl
 import subprocess
 import sys
@@ -36,6 +37,8 @@ from config import (
     GITHUB_RELEASES_API_URL,
     GITHUB_RELEASES_PAGE_URL,
 )
+
+UPDATER_EXE_NAME = "OCR_Translator_Updater.exe"
 
 
 @dataclass(frozen=True)
@@ -283,11 +286,17 @@ function Write-Log($msg) {{
 try {{
     Write-Log "Updater started. Waiting for PID $OldPid to exit..."
     $waited = 0
-    while ($waited -lt 30000) {{
+    while ($waited -lt 15000) {{
         $proc = Get-Process -Id $OldPid -ErrorAction SilentlyContinue
         if (-not $proc) {{ break }}
         Start-Sleep -Milliseconds 300
         $waited += 300
+    }}
+    $proc = Get-Process -Id $OldPid -ErrorAction SilentlyContinue
+    if ($proc) {{
+        Write-Log "Process $OldPid still running, forcing termination..."
+        Stop-Process -Id $OldPid -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 500
     }}
 
     $lockWait = 0
@@ -332,34 +341,53 @@ try {{
     with open(script_path, "w", encoding="utf-8-sig") as f:
         f.write(ps_content)
 
-    if is_dir_writable(install_dir):
-        creation_flags = (
-            getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-            | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-        )
-        subprocess.Popen(
-            [
-                "powershell.exe",
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-WindowStyle",
-                "Hidden",
-                "-File",
-                script_path,
-            ],
-            creationflags=creation_flags,
-            close_fds=True,
-        )
-        return True
-
-    # Elevated launch when install_dir requires administrator privileges
+    verb = "open" if is_dir_writable(install_dir) else "runas"
     result = ctypes.windll.shell32.ShellExecuteW(
         None,
-        "runas",
+        verb,
         "powershell.exe",
         f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{script_path}"',
         None,
         0,
+    )
+    return int(result) > 32
+
+
+def launch_external_updater(
+    install_dir: str,
+    exe_name: str,
+    download_url: str,
+    version: str,
+    lang: str = "en",
+) -> bool:
+    """Copy OCR_Translator_Updater.exe to %TEMP% and launch it detached with GUI."""
+    src_updater = os.path.join(install_dir, UPDATER_EXE_NAME)
+    if not os.path.isfile(src_updater):
+        raise FileNotFoundError(f"{UPDATER_EXE_NAME} not found in {install_dir}")
+
+    temp_dir = tempfile.gettempdir()
+    temp_updater = os.path.join(temp_dir, UPDATER_EXE_NAME)
+    try:
+        shutil.copy2(src_updater, temp_updater)
+    except OSError:
+        temp_updater = os.path.join(temp_dir, f"OCR_Translator_Updater_{os.getpid()}.exe")
+        shutil.copy2(src_updater, temp_updater)
+
+    params = (
+        f'--pid {os.getpid()} '
+        f'--install-dir "{install_dir}" '
+        f'--exe-name "{exe_name}" '
+        f'--url "{download_url}" '
+        f'--version "{version}" '
+        f'--lang "{lang}"'
+    )
+    verb = "open" if is_dir_writable(install_dir) else "runas"
+    result = ctypes.windll.shell32.ShellExecuteW(
+        None,
+        verb,
+        temp_updater,
+        params,
+        temp_dir,
+        1,
     )
     return int(result) > 32

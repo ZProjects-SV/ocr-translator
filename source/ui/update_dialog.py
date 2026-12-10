@@ -40,12 +40,10 @@ from PySide6.QtWidgets import (
 from config import APP_VERSION, AUTO_UPDATE_ENABLED
 from core.updater import (
     ReleaseInfo,
-    download_update,
-    extract_update_zip,
     get_exe_name,
     get_install_dir,
     is_frozen_app,
-    launch_updater_script,
+    launch_external_updater,
 )
 from ui.prefs.styles import (
     STYLE_BTN_CANCEL,
@@ -155,6 +153,7 @@ class UpdateDialog(QDialog):
         self._release = release
         self._on_apply_and_exit = on_apply_and_exit
         self._translator = translator
+        self._raw_lang = target_lang
         self._target_lang = _normalize_translate_lang(target_lang)
         self._feature_items = extract_features_items(self._release.body)
         self._cancel_event = threading.Event()
@@ -345,17 +344,34 @@ class UpdateDialog(QDialog):
             self._lbl_status.show()
             return
 
-        self._updating = True
-        self._cancel_event.clear()
-        self._btn_update.setEnabled(False)
-        self._btn_later.setText(QCoreApplication.translate("Updater", "Cancel"))
-        self._lbl_status.setText(QCoreApplication.translate("Updater", "Downloading update..."))
-        self._lbl_status.show()
-        self._progress_bar.setRange(0, 100)
-        self._progress_bar.setValue(0)
-        self._progress_bar.show()
+        install_dir = get_install_dir()
+        if not install_dir:
+            self._on_failed("Install directory could not be determined.")
+            return
 
-        threading.Thread(target=self._download_and_extract_worker, daemon=True).start()
+        try:
+            launched = launch_external_updater(
+                install_dir=install_dir,
+                exe_name=get_exe_name(),
+                download_url=self._release.download_url,
+                version=self._release.version,
+                lang=self._raw_lang,
+            )
+        except Exception as e:
+            self._on_failed(str(e))
+            return
+
+        if not launched:
+            self._on_failed(
+                QCoreApplication.translate(
+                    "Updater",
+                    "Administrator permission was cancelled or denied.",
+                )
+            )
+            return
+
+        self.close()
+        self._on_apply_and_exit()
 
     def _download_and_extract_worker(self) -> None:
         temp_root = tempfile.mkdtemp(prefix="ocr_translator_update_")
